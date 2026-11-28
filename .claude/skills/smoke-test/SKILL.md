@@ -1,6 +1,6 @@
 ---
 name: smoke-test
-description: Mitamama を Extension Development Host（設定まっさらの別プロファイルの VS Code）で実際に起動し、Playwright で操作して基本機能が壊れていないかを確かめるスモークテスト。.md を WYSIWYG で開く・各記法の描画・開いただけで dirty にならない・編集と保存・ツールバー・外部変更の反映・mermaid / 数式ブロックへの入力・mermaid の別タブ表示・Webview のコンソールエラーを一括でチェックする。「動作確認して」「実機で確認して」「拡張機能ホストで動くか見て」「リリース前にひととおり確認」「依存を上げたけど壊れていない？」「この修正で他が壊れていないか」など、単体テストでは分からない実際の動作の確認が必要な場面では、スキル名を言われなくても使う。Webview・Milkdown/Crepe・mermaid まわりを変更した後や、npm 依存を更新した後の確認にも使う。
+description: Mitamama を Extension Development Host（設定まっさらの別プロファイルの VS Code）で実際に起動し、Playwright で操作して基本機能が壊れていないかを確かめるスモークテスト。.md を WYSIWYG で開く・各記法の描画・開いただけで dirty にならない・編集と保存・ツールバー・外部変更の反映・mermaid / 数式ブロックへの入力・mermaid の別タブ表示・狭い幅でのブロックハンドル・Webview のコンソールエラーを一括でチェックする。「動作確認して」「実機で確認して」「拡張機能ホストで動くか見て」「リリース前にひととおり確認」「依存を上げたけど壊れていない？」「この修正で他が壊れていないか」など、単体テストでは分からない実際の動作の確認が必要な場面では、スキル名を言われなくても使う。Webview・Milkdown/Crepe・mermaid まわりを変更した後や、npm 依存を更新した後の確認にも使う。
 ---
 
 # Extension Development Host でのスモークテスト
@@ -56,6 +56,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `mermaid-typing` | 新しい mermaid ブロックに 1 文字ずつ書き進められる（書きかけの構文エラーでソースが隠れない・エラー要素が body に溜まらない。Issue #8 の回帰確認） |
 | `latex-typing` | 新しい数式ブロック（`$$`）に 1 文字ずつ書き進められる |
 | `mermaid-open-in-tab` | mermaid の「新しいタブで開く」ボタンで、別タブに図が出る |
+| `block-handle-narrow` | ウィンドウ幅を何段階か変えても、ブロックハンドルの「＋」が Webview の左端からはみ出さず、クリックできる（Issue #14 の回帰確認） |
 | `no-webview-errors` | ここまでの操作で Webview のコンソールにエラーが出ていない（最後に流す） |
 
 対象外: 差分表示（ソース管理の Git が要る）、画像の貼り付け・ドロップ、画像としてコピー（クリップボード）、

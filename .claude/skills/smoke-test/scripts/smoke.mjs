@@ -337,6 +337,46 @@ check('mermaid-open-in-tab', 'mermaid の図を別タブで開ける', async () 
   }, 15000);
 });
 
+/** ウィンドウの中身の大きさを変える（終わったら既定の 1280x1000 に戻す）。 */
+const setWindowSize = (w, h = 1000) => app.evaluate(({ BrowserWindow }, [w, h]) => {
+  BrowserWindow.getAllWindows()[0].setContentSize(w, h);
+}, [w, h]);
+
+check('block-handle-narrow', '幅が狭くてもブロックハンドルの「＋」が見えて押せる（#14）', async () => {
+  const f = await openDoc('demo.md');
+  const para = f.locator('.ProseMirror > p').first();
+  const problems = [];
+  try {
+    // Webview の幅が本文の上限（996px）より狭い・少し広い・十分広い、の各場合を見る
+    for (const w of [800, 1100, 1280, 1340, 1400, 1620, 1700]) {
+      await setWindowSize(w);
+      await wait(500);
+      await para.scrollIntoViewIfNeeded();
+      // ハンドルは mousemove で出る。一度外してから乗せ直して位置を計算し直させる
+      await f.locator('.ProseMirror h1').first().hover();
+      await wait(200);
+      await para.hover({ position: { x: 10, y: 5 } });
+      const r = await until(`ウィンドウ幅 ${w}px でブロックハンドルが出る`, () => f.evaluate(() => {
+        const handle = document.querySelector('.milkdown-block-handle[data-show="true"]');
+        const plus = handle?.querySelector('.operation-item');
+        if (!plus) return undefined;
+        const b = plus.getBoundingClientRect();
+        if (b.width === 0) return undefined;
+        // 中心をクリックしたときに「＋」自身に当たるか（はみ出し・他の要素との重なり）
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return { left: b.left, right: b.right, viewport: innerWidth, clickable: !!hit && plus.contains(hit) };
+      }), 5000);
+      if (r.left < 0 || r.right > r.viewport || !r.clickable) {
+        problems.push(`ウィンドウ ${w}px（Webview ${r.viewport}px）: 「＋」の left=${Math.round(r.left)} right=${Math.round(r.right)} clickable=${r.clickable}`);
+      }
+    }
+  } finally {
+    await setWindowSize(1280);
+    await wait(500);
+  }
+  assert(problems.length === 0, `「＋」がはみ出している・押せない:\n${problems.join('\n')}`);
+});
+
 check('no-webview-errors', 'Webview のコンソールにエラーが出ていない', async () => {
   assert(webviewErrors.length === 0,
     `コンソールエラー ${webviewErrors.length} 件:\n${webviewErrors.slice(0, 10).join('\n')}`);
