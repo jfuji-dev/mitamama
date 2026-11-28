@@ -4,6 +4,8 @@ name: Release
 # GitHub Release を作成して VSIX を添付する。
 # Marketplace / Open VSX への公開は、対応するシークレット
 # （VSCE_PAT / OVSX_PAT）が登録されている場合のみ行う。
+# シークレットは Environment `marketplace` に登録する。この Environment は
+# `v*` タグからしか使えないため、ほかのブランチのワークフローからは読めない。
 on:
   push:
     tags: ["v*"]
@@ -16,6 +18,7 @@ jobs:
     name: リリース
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: marketplace
     env:
       VSCE_PAT: ${{ secrets.VSCE_PAT }}
       OVSX_PAT: ${{ secrets.OVSX_PAT }}

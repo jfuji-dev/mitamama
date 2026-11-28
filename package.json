@@ -14,19 +14,24 @@
     "日本語",
     "mitamama"
   ],
-  "version": "0.0.1",
-  "publisher": "local",
+  "version": "0.1.0",
+  "publisher": "jfuji",
   "icon": "assets/icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/jfuji-dev/mitamama.git"
   },
+  "homepage": "https://github.com/jfuji-dev/mitamama#readme",
+  "bugs": {
+    "url": "https://github.com/jfuji-dev/mitamama/issues"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "Visualization"
   ],
   "main": "./dist/extension.js",
   "l10n": "./l10n",
