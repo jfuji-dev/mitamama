@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
+import { chooseExportTarget, renderExportHtml } from "../src/htmlExport";
 import { saveUploadedImage } from "../src/imageStore";
+import { findBrowser, pdfPageCss, printHtmlToPdf } from "../src/pdfExport";
 import type { FromWebview, ToWebview } from "../src/messages";
 import { WysiwygEditorProvider } from "../src/wysiwygEditorProvider";
 import {
@@ -11,6 +13,7 @@ import {
   __setColorTheme,
   __setConfig,
   ColorThemeKind,
+  env,
   Uri,
   window,
   workspace,
@@ -18,6 +21,12 @@ import {
 } from "./mocks/vscode";
 
 vi.mock("../src/imageStore", () => ({ saveUploadedImage: vi.fn() }));
+vi.mock("../src/htmlExport", () => ({
+  chooseExportTarget: vi.fn(),
+  renderExportHtml: vi.fn(),
+  readExtensionStyleSheet: vi.fn(),
+}));
+vi.mock("../src/pdfExport", () => ({ findBrowser: vi.fn(), pdfPageCss: vi.fn(), printHtmlToPdf: vi.fn() }));
 
 /** VSCode の TextDocument の代わり。applyEdit で本文を書き換え、変更イベントを発火する。 */
 function createDocument(fsPath: string, initialText: string, eol: "\n" | "\r\n" = "\n") {
@@ -448,5 +457,166 @@ describe("画像の保存先フォルダの設定", () => {
     await send({ type: "configureImageFolder" });
 
     expect(__getConfig("mitamama.imageFolder")).toBeUndefined();
+  });
+});
+
+describe("HTML / PDF として書き出す", () => {
+  const snapshot = { bodyHtml: "<p>x</p>", styleSheets: [], htmlStyle: "", bodyAttributes: {} };
+
+  beforeEach(() => {
+    vi.mocked(renderExportHtml).mockResolvedValue("<html>doc</html>");
+    vi.mocked(findBrowser).mockReturnValue("C:/Edge/msedge.exe");
+    vi.mocked(pdfPageCss).mockReturnValue("@page { size: A4; }");
+    vi.mocked(printHtmlToPdf).mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+    // 書き込み先は架空のパスなので、実ファイルには書かない
+    workspace.fs.writeFile.mockImplementation(async () => {});
+  });
+
+  /** export を送り、拡張が Webview に出した requestExportSnapshot の requestId を返す。 */
+  async function startExport(ctx: ReturnType<typeof setup>, format: "html" | "pdf") {
+    const done = ctx.send({ type: "export", format });
+    await vi.waitFor(() => expect(ctx.posted.some((m) => m.type === "requestExportSnapshot")).toBe(true));
+    const request = ctx.posted.find((m) => m.type === "requestExportSnapshot") as { requestId: string };
+    return { done, requestId: request.requestId };
+  }
+
+  it("HTML: 保存先を選ばせ、Webview から取り出した本文を書き出して、ブラウザで開けるようにする", async () => {
+    const target = Uri.file("/workspace/docs/readme.html");
+    vi.mocked(chooseExportTarget).mockResolvedValue(target as unknown as vscode.Uri);
+    window.showInformationMessage.mockResolvedValue("Open in Browser");
+    const ctx = setup();
+
+    const { done, requestId } = await startExport(ctx, "html");
+    await ctx.send({ type: "exportSnapshot", requestId, snapshot });
+    await done;
+
+    expect(vi.mocked(chooseExportTarget).mock.calls[0][1]).toBe("html");
+    const options = vi.mocked(renderExportHtml).mock.calls[0][0];
+    expect(options.documentUri.path).toBe("/workspace/docs/readme.md");
+    expect(options.snapshot).toEqual(snapshot);
+    expect(options.extraCss).toBeUndefined();
+    expect(printHtmlToPdf).not.toHaveBeenCalled();
+    expect(new TextDecoder().decode(workspace.fs.writeFile.mock.calls[0][1])).toBe("<html>doc</html>");
+    expect(env.openExternal).toHaveBeenCalledWith(target);
+  });
+
+  it("PDF: 見つけたブラウザで、用紙サイズを足した HTML を印刷して書き出す", async () => {
+    const target = Uri.file("/workspace/docs/readme.pdf");
+    vi.mocked(chooseExportTarget).mockResolvedValue(target as unknown as vscode.Uri);
+    window.showInformationMessage.mockResolvedValue("Open");
+    const ctx = setup();
+
+    const { done, requestId } = await startExport(ctx, "pdf");
+    await ctx.send({ type: "exportSnapshot", requestId, snapshot });
+    await done;
+
+    expect(vi.mocked(renderExportHtml).mock.calls[0][0].extraCss).toBe("@page { size: A4; }");
+    expect(printHtmlToPdf).toHaveBeenCalledWith({ browserPath: "C:/Edge/msedge.exe", html: "<html>doc</html>" });
+    expect(workspace.fs.writeFile.mock.calls[0][0]).toBe(target);
+    expect(window.showInformationMessage).toHaveBeenCalledWith("Exported as PDF: readme.pdf", "Open");
+    expect(env.openExternal).toHaveBeenCalledWith(target);
+  });
+
+  it("書き出しの配色を形式ごとの設定から Webview に伝える（既定はライト）", async () => {
+    __setConfig("mitamama.pdf.colorMode", "dark");
+    vi.mocked(chooseExportTarget).mockResolvedValue(Uri.file("/workspace/docs/readme.pdf") as unknown as vscode.Uri);
+    const ctx = setup();
+
+    const html = await startExport(ctx, "html");
+    await ctx.send({ type: "exportSnapshot", requestId: html.requestId, snapshot });
+    await html.done;
+    ctx.posted.length = 0;
+    const pdf = await startExport(ctx, "pdf");
+    await ctx.send({ type: "exportSnapshot", requestId: pdf.requestId, snapshot });
+    await pdf.done;
+
+    const requests = vi
+      .mocked(ctx.panel.webview.postMessage)
+      .mock.calls.map(([message]) => message)
+      .filter((message) => message.type === "requestExportSnapshot");
+    expect(requests.map((message) => "colorMode" in message && message.colorMode)).toEqual(["light", "dark"]);
+  });
+
+  it("PDF: ブラウザが見つからなければ、保存先を選ばせる前に案内し、HTML での書き出しに切り替えられる", async () => {
+    vi.mocked(findBrowser).mockReturnValue(undefined);
+    window.showErrorMessage.mockResolvedValueOnce("Export as HTML Instead" as never);
+    vi.mocked(chooseExportTarget).mockResolvedValue(undefined);
+    const ctx = setup();
+
+    await ctx.send({ type: "export", format: "pdf" });
+
+    expect(vi.mocked(window.showErrorMessage).mock.calls[0][0]).toContain("mitamama.pdf.browserPath");
+    expect(vi.mocked(chooseExportTarget).mock.calls.map((call) => call[1])).toEqual(["html"]);
+  });
+
+  it("PDF: 設定したブラウザが見つからなければ、そのパスを示す", async () => {
+    __setConfig("mitamama.pdf.browserPath", "D:/nowhere/chrome.exe");
+    vi.mocked(findBrowser).mockReturnValue(undefined);
+    const ctx = setup();
+
+    await ctx.send({ type: "export", format: "pdf" });
+
+    expect(findBrowser).toHaveBeenCalledWith("D:/nowhere/chrome.exe");
+    expect(vi.mocked(window.showErrorMessage).mock.calls[0][0]).toBe(
+      "The browser set in mitamama.pdf.browserPath was not found: D:/nowhere/chrome.exe",
+    );
+    expect(chooseExportTarget).not.toHaveBeenCalled();
+  });
+
+  it("PDF: 印刷に失敗したらエラーを通知し、何も書かない", async () => {
+    vi.mocked(chooseExportTarget).mockResolvedValue(Uri.file("/workspace/docs/readme.pdf") as unknown as vscode.Uri);
+    vi.mocked(printHtmlToPdf).mockRejectedValue(new Error("crashed"));
+    const ctx = setup();
+
+    const { done, requestId } = await startExport(ctx, "pdf");
+    await ctx.send({ type: "exportSnapshot", requestId, snapshot });
+    await done;
+
+    expect(window.showErrorMessage).toHaveBeenCalledWith("Failed to export as PDF: crashed");
+    expect(workspace.fs.writeFile).not.toHaveBeenCalled();
+  });
+
+  it("保存先の選択をキャンセルしたら、本文を取り出しもしない", async () => {
+    vi.mocked(chooseExportTarget).mockResolvedValue(undefined);
+    const ctx = setup();
+
+    await ctx.send({ type: "export", format: "html" });
+
+    expect(ctx.posted.some((m) => m.type === "requestExportSnapshot")).toBe(false);
+    expect(window.showInformationMessage).not.toHaveBeenCalled();
+  });
+
+  it("Webview 側で失敗したらエラーを通知する", async () => {
+    vi.mocked(chooseExportTarget).mockResolvedValue(Uri.file("/workspace/docs/readme.html") as unknown as vscode.Uri);
+    const ctx = setup();
+
+    const { done, requestId } = await startExport(ctx, "html");
+    await ctx.send({ type: "exportSnapshotError", requestId, message: "boom" });
+    await done;
+
+    expect(renderExportHtml).not.toHaveBeenCalled();
+    expect(window.showErrorMessage).toHaveBeenCalledWith("Failed to export as HTML: boom");
+  });
+
+  it("応答の前にパネルが閉じられたら待つのをやめる", async () => {
+    vi.mocked(chooseExportTarget).mockResolvedValue(Uri.file("/workspace/docs/readme.html") as unknown as vscode.Uri);
+    const ctx = setup();
+
+    const { done } = await startExport(ctx, "html");
+    ctx.dispose();
+    await done;
+
+    expect(window.showErrorMessage).toHaveBeenCalledWith("Failed to export as HTML: The editor was closed.");
+  });
+
+  it("コマンドパレットから呼ばれても、前面に WYSIWYG エディタがなければ案内だけ出す", async () => {
+    const { provider } = setup();
+
+    await provider.exportActiveEditor("pdf");
+
+    expect(window.showInformationMessage).toHaveBeenCalledWith(
+      "Open a Markdown file in the WYSIWYG editor to export it.",
+    );
+    expect(findBrowser).not.toHaveBeenCalled();
   });
 });

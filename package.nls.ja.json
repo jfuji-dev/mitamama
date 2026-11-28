@@ -2,6 +2,8 @@
   "displayName": "Mitamama — 見たまま Markdown エディタ",
   "description": "Markdown を Word のように、プレビュー表示のまま直接編集できるエディタ。mermaid 図・差分表示・フロントマターに対応し、ファイルは普通の .md のまま保ちます。",
   "customEditor.displayName": "Mitamama",
+  "command.exportHtml.title": "HTML として書き出す...",
+  "command.exportPdf.title": "PDF として書き出す...",
   "command.open.title": "見たまま編集で開く",
   "category": "Mitamama",
   "command.mermaid.openInEditor.title": "図を別タブで開く",
@@ -25,5 +27,12 @@
   "config.mermaidCopyTheme.description": "mermaid 図を画像としてコピーするときの見た目",
   "config.mermaidCopyTheme.enum.light": "白背景に mermaid のライトテーマ",
   "config.mermaidCopyTheme.enum.dark": "暗い背景に mermaid のダークテーマ",
-  "config.mermaidCopyTheme.enum.editor": "画面の表示と同じ配色（VSCode のカラーテーマ）"
+  "config.mermaidCopyTheme.enum.editor": "画面の表示と同じ配色（VSCode のカラーテーマ）",
+  "config.html.colorMode.description": "書き出す HTML の配色",
+  "config.pdf.colorMode.description": "書き出す PDF の配色",
+  "config.exportColorMode.enum.light": "白背景のライトな配色",
+  "config.exportColorMode.enum.dark": "暗い背景のダークな配色",
+  "config.exportColorMode.enum.editor": "画面の表示と同じ配色（VSCode のカラーテーマ）",
+  "config.pdf.pageSize.description": "書き出す PDF の用紙サイズ",
+  "config.pdf.browserPath.description": "PDF の書き出しに使う Chromium 系ブラウザ（Microsoft Edge・Google Chrome・Chromium）の実行ファイルのパス。空のときは自動で探します"
 }

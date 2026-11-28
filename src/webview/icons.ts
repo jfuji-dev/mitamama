@@ -33,6 +33,13 @@ export const folderIcon = `
   </svg>
 `;
 
+/** action 項目の先頭に置く書き出しアイコン（「HTML として書き出す」で使用）。 */
+export const exportIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M11 3.5h2v9.59l3.3-3.3 1.4 1.42L12 16.9l-5.7-5.7 1.4-1.42 3.3 3.3V3.5ZM4 18h16v2.5H4V18Z"></path>
+  </svg>
+`;
+
 /** スラッシュメニュー Advanced グループに追加する mermaid 項目のアイコン。 */
 export const mermaidMenuIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">

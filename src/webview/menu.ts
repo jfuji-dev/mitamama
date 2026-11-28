@@ -9,7 +9,8 @@ import {
   type MermaidLook,
   type PreviewStyle,
 } from "../previewStyles";
-import { checkIcon, folderIcon, hamburgerIcon } from "./icons";
+import type { ExportFormat } from "../messages";
+import { checkIcon, exportIcon, folderIcon, hamburgerIcon } from "./icons";
 
 export interface PreviewMenuCallbacks {
   onSelectPreviewStyle: (style: PreviewStyle) => void;
@@ -17,6 +18,7 @@ export interface PreviewMenuCallbacks {
   onSelectMermaidLayout: (layout: MermaidLayout) => void;
   onSelectMermaidCopyTheme: (theme: MermaidCopyTheme) => void;
   onConfigureImageFolder: () => void;
+  onExport: (format: ExportFormat) => void;
 }
 
 export interface PreviewMenu {
@@ -213,6 +215,32 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
           icon: folderIcon,
           onSelect: () => {
             callbacks.onConfigureImageFolder();
+            setOpen(false);
+          },
+        },
+      ],
+    },
+    {
+      id: "export",
+      title: t("Export"),
+      items: [
+        {
+          kind: "action",
+          id: "export-html",
+          label: t("Export as HTML..."),
+          icon: exportIcon,
+          onSelect: () => {
+            callbacks.onExport("html");
+            setOpen(false);
+          },
+        },
+        {
+          kind: "action",
+          id: "export-pdf",
+          label: t("Export as PDF..."),
+          icon: exportIcon,
+          onSelect: () => {
+            callbacks.onExport("pdf");
             setOpen(false);
           },
         },

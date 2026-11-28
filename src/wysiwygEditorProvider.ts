@@ -1,9 +1,14 @@
+import { randomUUID } from "crypto";
+import * as path from "path";
 import * as vscode from "vscode";
 import {
   affectsPreviewStyle,
+  getExportColorMode,
   getImageFolder,
+  getPdfSettings,
   getPreviewStyleState,
   normalizeImageFolder,
+  openPdfBrowserSetting,
   updateImageFolder,
   updateMermaidCopyTheme,
   updateMermaidLayout,
@@ -12,11 +17,19 @@ import {
   validateImageFolderInput,
 } from "./config";
 import { getLfText } from "./documentText";
+import { chooseExportTarget, readExtensionStyleSheet, renderExportHtml } from "./htmlExport";
+import { findBrowser, pdfPageCss, printHtmlToPdf } from "./pdfExport";
 import { saveUploadedImage } from "./imageStore";
-import type { FromWebview, FromWebviewOf, ToWebview } from "./messages";
+import type { ExportFormat, ExportSnapshot, FromWebview, FromWebviewOf, ToWebview } from "./messages";
 import type { MermaidPreviewManager } from "./mermaidPreviewPanel";
 import { openLink } from "./openLink";
-import { isMermaidCopyTheme, isMermaidLayout, isMermaidLook, isPreviewStyle } from "./previewStyles";
+import {
+  isMermaidCopyTheme,
+  isMermaidLayout,
+  isMermaidLook,
+  isPreviewStyle,
+  type ExportColorMode,
+} from "./previewStyles";
 import { buildWebviewHtml } from "./webviewHtml";
 
 /**
@@ -32,8 +45,8 @@ import { buildWebviewHtml } from "./webviewHtml";
 export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = "mitamama.editor";
 
-  // 開いている全パネル。設定/テーマ変更を全パネルへ再配信するために追跡する。
-  private readonly panels = new Set<vscode.WebviewPanel>();
+  // 開いている全パネル。設定/テーマ変更の再配信と、HTML 書き出しの対象探しに使う。
+  private readonly panels = new Map<vscode.WebviewPanel, AttachedPanel>();
 
   /**
    * カスタムエディタが開かれるたびに呼ばれる。差分の左右として開かれたことの検出
@@ -99,7 +112,33 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
       previewStyle: getPreviewStyleState(),
     });
 
-    this.panels.add(panel);
+    // HTML 書き出しのため、Webview に描画済みの本文を取り出させる。saveImage と同じく
+    // postMessage は一方向なので、requestId で応答と Promise を対応させる。
+    const pendingSnapshots = new Map<
+      string,
+      { resolve: (snapshot: ExportSnapshot) => void; reject: (error: Error) => void }
+    >();
+    const requestSnapshot = (colorMode: ExportColorMode): Promise<ExportSnapshot> =>
+      new Promise<ExportSnapshot>((resolve, reject) => {
+        const requestId = randomUUID();
+        const timer = setTimeout(() => {
+          pendingSnapshots.delete(requestId);
+          reject(new Error(vscode.l10n.t("The editor did not respond.")));
+        }, SNAPSHOT_TIMEOUT_MS);
+        pendingSnapshots.set(requestId, {
+          resolve: (snapshot) => {
+            clearTimeout(timer);
+            resolve(snapshot);
+          },
+          reject: (error) => {
+            clearTimeout(timer);
+            reject(error);
+          },
+        });
+        this.postMessage(panel, { type: "requestExportSnapshot", requestId, colorMode });
+      });
+
+    this.panels.set(panel, { getDocument, requestSnapshot });
 
     // 直近に Webview から受け取った本文。自分が起こした変更を送り返さないための目印。
     let lastFromWebview: string | undefined;
@@ -141,6 +180,10 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
     panel.onDidDispose(() => {
       changeSub.dispose();
       this.panels.delete(panel);
+      for (const pending of pendingSnapshots.values()) {
+        pending.reject(new Error(vscode.l10n.t("The editor was closed.")));
+      }
+      pendingSnapshots.clear();
     });
 
     panel.webview.onDidReceiveMessage(async (message: FromWebview) => {
@@ -220,8 +263,125 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
         case "openLink":
           await openLink(message.href, initialUri, { markdownViewType: WysiwygEditorProvider.viewType });
           return;
+
+        case "export":
+          await this.exportDocument(panel, message.format === "pdf" ? "pdf" : "html");
+          return;
+
+        case "exportSnapshot":
+          pendingSnapshots.get(message.requestId)?.resolve(message.snapshot);
+          pendingSnapshots.delete(message.requestId);
+          return;
+
+        case "exportSnapshotError":
+          pendingSnapshots.get(message.requestId)?.reject(new Error(message.message));
+          pendingSnapshots.delete(message.requestId);
+          return;
       }
     });
+  }
+
+  /**
+   * いま前面にある WYSIWYG エディタの本文を書き出す（コマンドパレットから）。
+   * 前面になければ案内だけ出す。
+   */
+  async exportActiveEditor(format: ExportFormat): Promise<void> {
+    const panel = [...this.panels.keys()].find((candidate) => candidate.active);
+    if (!panel) {
+      void vscode.window.showInformationMessage(
+        vscode.l10n.t("Open a Markdown file in the WYSIWYG editor to export it."),
+      );
+      return;
+    }
+    await this.exportDocument(panel, format);
+  }
+
+  /**
+   * パネルの描画済みの本文を、保存先を選ばせて HTML または PDF に書き出す。
+   * PDF は同じ HTML を PC の Edge / Chrome で印刷して作る（pdfExport.ts）。
+   */
+  private async exportDocument(panel: vscode.WebviewPanel, format: ExportFormat): Promise<void> {
+    const attached = this.panels.get(panel);
+    if (!attached) {
+      return;
+    }
+    const pdfSettings = getPdfSettings();
+    let browserPath: string | undefined;
+    if (format === "pdf") {
+      // 保存先を選ばせてから「ブラウザが無い」と言われないよう、先に探しておく。
+      browserPath = findBrowser(pdfSettings.browserPath);
+      if (!browserPath) {
+        await this.reportBrowserNotFound(panel, pdfSettings.browserPath);
+        return;
+      }
+    }
+    const documentUri = attached.getDocument().uri;
+    const target = await chooseExportTarget(documentUri, format);
+    if (!target) {
+      return;
+    }
+    try {
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title:
+            format === "pdf" ? vscode.l10n.t("Exporting as PDF...") : vscode.l10n.t("Exporting as HTML..."),
+        },
+        async () => {
+          // 画面外の mermaid 図を描き直すぶん、ここで時間がかかることがある。
+          const snapshot = await attached.requestSnapshot(getExportColorMode(format));
+          const html = await renderExportHtml({
+            documentUri,
+            snapshot,
+            resolveStyleSheet: (href) => readExtensionStyleSheet(href, panel.webview, this.context.extensionUri),
+            extraCss: format === "pdf" ? pdfPageCss(pdfSettings.pageSize) : undefined,
+          });
+          const bytes =
+            format === "pdf"
+              ? await printHtmlToPdf({ browserPath: browserPath!, html })
+              : new TextEncoder().encode(html);
+          await vscode.workspace.fs.writeFile(target, bytes);
+        },
+      );
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      void vscode.window.showErrorMessage(
+        format === "pdf"
+          ? vscode.l10n.t("Failed to export as PDF: {0}", errorMessage)
+          : vscode.l10n.t("Failed to export as HTML: {0}", errorMessage),
+      );
+      return;
+    }
+    const open = format === "pdf" ? vscode.l10n.t("Open") : vscode.l10n.t("Open in Browser");
+    const choice = await vscode.window.showInformationMessage(
+      format === "pdf"
+        ? vscode.l10n.t("Exported as PDF: {0}", path.basename(target.fsPath))
+        : vscode.l10n.t("Exported as HTML: {0}", path.basename(target.fsPath)),
+      open,
+    );
+    if (choice === open) {
+      await vscode.env.openExternal(target);
+    }
+  }
+
+  /** PDF の印刷に使うブラウザが見つからなかったとき。HTML での書き出しか、設定を案内する。 */
+  private async reportBrowserNotFound(panel: vscode.WebviewPanel, configuredPath: string): Promise<void> {
+    const exportHtml = vscode.l10n.t("Export as HTML Instead");
+    const openSettings = vscode.l10n.t("Open Settings");
+    const choice = await vscode.window.showErrorMessage(
+      configuredPath
+        ? vscode.l10n.t("The browser set in mitamama.pdf.browserPath was not found: {0}", configuredPath)
+        : vscode.l10n.t(
+            "Exporting as PDF needs Microsoft Edge, Google Chrome or Chromium. Install one, or set its path in mitamama.pdf.browserPath.",
+          ),
+      exportHtml,
+      openSettings,
+    );
+    if (choice === exportHtml) {
+      await this.exportDocument(panel, "html");
+    } else if (choice === openSettings) {
+      await openPdfBrowserSetting();
+    }
   }
 
   /**
@@ -256,7 +416,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
   /** 設定変更・テーマ変更があったとき、開いている全パネルへ最新状態を配信する。 */
   private broadcastPreviewStyle(): void {
     const state = getPreviewStyleState();
-    for (const panel of this.panels) {
+    for (const panel of this.panels.keys()) {
       this.postMessage(panel, { type: "setPreviewStyle", ...state });
     }
     // 別タブで開いた mermaid 図にも同じ見た目・レイアウトを反映する。
@@ -267,6 +427,18 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
     void panel.webview.postMessage(message);
   }
 }
+
+/** パネルごとに覚えておく、同期中の文書と書き出し用の本文の取り出し方。 */
+interface AttachedPanel {
+  getDocument: () => vscode.TextDocument;
+  requestSnapshot: (colorMode: ExportColorMode) => Promise<ExportSnapshot>;
+}
+
+/**
+ * Webview が書き出し用の本文を返すまでの上限。画面外の mermaid 図は Webview 側で
+ * 1 つずつ描き直す（1 つあたり最大 15 秒）ので、図の多い文書も考えて長めにとる。
+ */
+const SNAPSHOT_TIMEOUT_MS = 120_000;
 
 /**
  * ハンバーガーメニューの「画像の保存先フォルダ...」から呼ばれる。

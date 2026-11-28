@@ -1,4 +1,4 @@
-import type { PreviewStyleState } from "./previewStyles";
+import type { ExportColorMode, PreviewStyleState } from "./previewStyles";
 
 /**
  * 拡張本体と Webview のあいだで流れるメッセージの定義。
@@ -20,7 +20,11 @@ export type FromWebview =
   | { type: "saveImage"; requestId: string; fileName: string; dataUrl: string }
   | { type: "configureImageFolder" }
   | { type: "openMermaidInEditor"; source: string }
-  | { type: "openLink"; href: string };
+  | { type: "openLink"; href: string }
+  /** ハンバーガーメニューの「HTML / PDF として書き出す」。実際の書き出しは拡張側が requestExportSnapshot から始める。 */
+  | { type: "export"; format: ExportFormat }
+  | { type: "exportSnapshot"; requestId: string; snapshot: ExportSnapshot }
+  | { type: "exportSnapshotError"; requestId: string; message: string };
 
 /** 拡張から Webview へ送るメッセージ */
 export type ToWebview =
@@ -32,7 +36,34 @@ export type ToWebview =
   | { type: "navigateDiff"; direction: "next" | "previous" }
   | ({ type: "setPreviewStyle" } & PreviewStyleState)
   | { type: "imageSaved"; requestId: string; path: string }
-  | { type: "imageSaveError"; requestId: string; message: string };
+  | { type: "imageSaveError"; requestId: string; message: string }
+  /**
+   * 描画済みの本文を書き出し用に取り出させる。応答は exportSnapshot / exportSnapshotError。
+   * colorMode が "editor" 以外なら、その配色にしたもの（mermaid も描き直す）を返す。
+   */
+  | { type: "requestExportSnapshot"; requestId: string; colorMode: ExportColorMode };
+
+/** 書き出しの形式。 */
+export type ExportFormat = "html" | "pdf";
+
+/**
+ * HTML 書き出し用に Webview が取り出した、描画済みの本文と見た目の材料。
+ * 拡張側（src/htmlExport.ts）がこれを 1 枚の自己完結な HTML に組み立てる。
+ */
+export interface ExportSnapshot {
+  /** `#app` の中身。編集用 UI を取り除き、コードブロックは全行を描画し直したもの。 */
+  bodyHtml: string;
+  /**
+   * 文書に適用されていたスタイルシートを、適用順に並べたもの。
+   * Webview から中身を読めない外部シート（拡張の dist/webview.css）は href だけを渡し、
+   * 拡張側がディスクから読んで差し込む。
+   */
+  styleSheets: ({ css: string } | { href: string })[];
+  /** `<html>` の style 属性。VSCode のカラーテーマの CSS 変数（--vscode-*）が入っている。 */
+  htmlStyle: string;
+  /** `<body>` の属性（VSCode のテーマ種別のクラスや、data-preview-style など）。 */
+  bodyAttributes: Record<string, string>;
+}
 
 /**
  * mermaid 図を別タブで開いたプレビューパネル（src/mermaidPreviewPanel.ts）の

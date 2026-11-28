@@ -6,6 +6,8 @@ import {
   renderMermaidError,
   renderMermaidForCopy,
   renderMermaidToSvg,
+  renderMermaidWithThemeVariables,
+  themeVariablesFromPalette,
 } from "../../src/webview/mermaidRenderer";
 
 // 本物の mermaid はレイアウト計測に実ブラウザを要するので、描画は差し替える。
@@ -242,5 +244,43 @@ describe("renderMermaidError", () => {
     expect(renderMermaidError("syntax error")).toBe(
       '<div class="mermaid-preview-error">syntax error</div>',
     );
+  });
+});
+
+describe("themeVariablesFromPalette / renderMermaidWithThemeVariables（HTML / PDF の書き出し）", () => {
+  const palette = {
+    "--vscode-editor-background": "#ffffff",
+    "--vscode-editor-foreground": "#3b3b3b",
+    "--vscode-editorWidget-background": "#f8f8f8",
+    "--vscode-charts-blue": "#1a85ff",
+  };
+
+  it("画面の CSS 変数ではなく配色表から色を引き、フォールバック順も画面と同じにする", () => {
+    document.documentElement.style.setProperty("--vscode-editorWidget-background", "rgb(37, 37, 38)");
+
+    const variables = themeVariablesFromPalette(palette, false);
+
+    expect(variables).toMatchObject({
+      darkMode: false,
+      background: "#ffffff",
+      // textColor は charts-foreground → editor-foreground の順に探す
+      textColor: "#3b3b3b",
+      mainBkg: "#f8f8f8",
+      pie1: "#1a85ff",
+    });
+    expect(themeVariablesFromPalette(palette, true).darkMode).toBe(true);
+  });
+
+  it("配色を差し替えて描画し、終わったら画面用の設定に戻す", async () => {
+    renderMock.mockResolvedValue(svgResult('<svg id="x"></svg>'));
+    const themeVariables = themeVariablesFromPalette(palette, false);
+
+    const svg = await renderMermaidWithThemeVariables("graph TD", themeVariables);
+
+    expect(svg).toContain('id="x"');
+    const calls = vi.mocked(mermaid.initialize).mock.calls;
+    expect(calls.at(-2)?.[0]).toMatchObject({ theme: "base", themeVariables, htmlLabels: true });
+    expect(calls.at(-1)?.[0].themeVariables).not.toBe(themeVariables);
+    expect(renderMock.mock.calls[0][0]).toMatch(/^mermaid-export-/);
   });
 });

@@ -1,4 +1,5 @@
 import { t } from "./l10n";
+import type { LanguageDescription } from "@codemirror/language";
 import { Crepe } from "@milkdown/crepe";
 import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
 import { Selection } from "@milkdown/kit/prose/state";
@@ -44,7 +45,25 @@ export interface MarkdownEditor {
   setDiffBase(text: string | null): void;
   /** 読み取り専用にする（ステージ済みの変更の差分など、書き込めない版を表示するとき）。 */
   setReadonly(readonly: boolean): void;
+  /**
+   * コードブロックのプレビュー（mermaid の図・数式）を描く関数。Crepe が画面のプレビューに
+   * 使っているものそのもの。Crepe は画面外のコードブロックを描画しないので、
+   * HTML 書き出しではこれで描き直す（features/exportSnapshot.ts）。
+   */
+  getCodePreviewRenderer(): CodePreviewRenderer | undefined;
+  /**
+   * コードブロックの言語一覧（Crepe が CodeMirror に渡しているもの）。HTML 書き出しで
+   * 画面と同じ言語定義を使って色分けするため（features/exportCodeBlock.ts）。
+   */
+  getCodeLanguages(): readonly LanguageDescription[];
 }
+
+/** Crepe の codeBlockConfig.renderPreview の型。 */
+export type CodePreviewRenderer = (
+  language: string,
+  content: string,
+  applyPreview: (value: null | string | HTMLElement) => void,
+) => void | null | string | HTMLElement;
 
 /**
  * WYSIWYG エディタ本体（Milkdown Crepe）を組み立てて起動する。
@@ -216,6 +235,20 @@ export async function createMarkdownEditor(options: {
     },
     setReadonly: (readonly) => {
       crepe.setReadonly(readonly);
+    },
+    getCodeLanguages: () => {
+      try {
+        return crepe.editor.action((ctx) => ctx.get(codeBlockConfig.key).languages);
+      } catch {
+        return [];
+      }
+    },
+    getCodePreviewRenderer: () => {
+      try {
+        return crepe.editor.action((ctx) => ctx.get(codeBlockConfig.key).renderPreview);
+      } catch {
+        return undefined;
+      }
     },
   };
 }

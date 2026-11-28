@@ -101,6 +101,32 @@ export function insertMermaidBlock(ctx: Ctx): void {
   });
 }
 
+/** コードブロックの言語が mermaid かどうか。 */
+export function isMermaidLanguage(language: string): boolean {
+  return language.trim().toLowerCase() === MERMAID_LANGUAGE;
+}
+
+/**
+ * HTML / PDF の書き出し用に、配色を差し替えて描画する（features/exportSnapshot.ts が使う）。
+ * 構文エラーならプレビュー欄と同じエラー表示の HTML、中身が空なら null。
+ */
+export async function renderMermaidForExport(
+  source: string,
+  palette: Readonly<Record<string, string>>,
+  darkMode: boolean,
+): Promise<string | null> {
+  const trimmed = source.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const mod = await loadRenderer();
+  try {
+    return await mod.renderMermaidWithThemeVariables(trimmed, mod.themeVariablesFromPalette(palette, darkMode));
+  } catch (error: unknown) {
+    return mod.renderMermaidError(error);
+  }
+}
+
 /**
  * mermaid 図の見た目（look）・レイアウトエンジン（layout）の変更を mermaid の
  * 描画設定へ反映する。mermaid が一度も使われていなければ何もしない

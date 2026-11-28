@@ -1,0 +1,46 @@
+/*
+ * HTML / PDF の書き出しで、コードブロックを描き直したもの（features/exportCodeBlock.ts）。
+ * 編集画面には出てこない。
+ *
+ * 見た目は画面の CodeMirror（Crepe の one-dark + basicSetup）に合わせる。値は実機の
+ * 画面で測ったもの: 等幅 14px・行の高さ 1.4、本文の左右 6px / 2px、行番号は右寄せで
+ * 最小 20px・左右 5px / 3px・色 #7d8799、行番号の右に折りたたみの印のぶん（約 10px）の間。
+ * 箱の色と角丸は theme.css の .milkdown-code-block（one-dark 固定）がそのまま効く。
+ *
+ * 画面ではツールバー（言語名・コピー）の下にコードがあるが、書き出しではそれを除くので、
+ * 上下の余白を揃える。紙では横にスクロールできないので、長い行は折り返す。
+ */
+#app .milkdown .milkdown-code-block.is-export-code {
+  padding: 16px 20px;
+}
+
+#app .milkdown .export-code {
+  padding: 4px 0;
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #abb2bf;
+}
+
+#app .milkdown .export-code-line {
+  display: flex;
+}
+
+#app .milkdown .export-code-number {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 3px 0 5px;
+  margin-right: 10px;
+  text-align: right;
+  color: #7d8799;
+  user-select: none;
+}
+
+#app .milkdown .export-code-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px 0 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

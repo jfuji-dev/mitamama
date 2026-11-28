@@ -44,6 +44,11 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('mitamama.exportHtml', () => provider.exportActiveEditor('html')),
+    vscode.commands.registerCommand('mitamama.exportPdf', () => provider.exportActiveEditor('pdf')),
+  );
+
+  context.subscriptions.push(
     vscode.commands.registerCommand('mitamama.open', (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (!target) {
