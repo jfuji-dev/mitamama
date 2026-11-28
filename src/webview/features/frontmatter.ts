@@ -130,7 +130,16 @@ export const docSchemaWithFrontmatter = $node("doc", () => ({
     match: (node) => node.type.name === "doc",
     runner: (state, node) => {
       state.openNode("root");
-      state.next(node.content);
+      // 末尾の空段落は書き出さない。表などで終わる文書には trailing プラグインが
+      // 編集用の空段落を足すが、そのまま書き出すと空行を表す `<br />` が残る。
+      // Milkdown 7.23 からこの除外は標準の doc ノード側で行うようになったため、
+      // doc を差し替えているここでも同じことをする。
+      const last = node.lastChild;
+      const content =
+        last?.type.name === "paragraph" && last.content.size === 0
+          ? node.content.cut(0, node.content.size - last.nodeSize)
+          : node.content;
+      state.next(content);
     },
   },
 }));
