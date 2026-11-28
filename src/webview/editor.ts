@@ -5,6 +5,8 @@ import { Selection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { remarkPreserveEmptyLinePlugin } from "@milkdown/kit/preset/commonmark";
 import { replaceAll } from "@milkdown/kit/utils";
+import { codeBlockConfig } from "@milkdown/kit/component/code-block";
+import { keepFocusedSourceEditorOpen } from "./codeBlockDom";
 import { showCodeCopied } from "./features/copyFeedback";
 import {
   footnoteDefinitionSchemaWithLink,
@@ -136,6 +138,20 @@ export async function createMarkdownEditor(options: {
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));
+  // 常時プレビュー表示のブロック（mermaid の図・数式）で、入力中にソース編集面が
+  // 隠れて書けなくなるのを防ぐ（keepFocusedSourceEditorOpen 参照）。Crepe の
+  // LaTeX 機能は renderPreview を自前の関数で包み直し、latex のときは内側
+  // （上で渡した renderMermaidPreview）を呼ばない。そのため mermaid 用の関数の中では
+  // なく、Crepe の全機能が設定を終えた後にここで一番外側から包む。
+  crepe.editor.config((ctx) => {
+    ctx.update(codeBlockConfig.key, (prev) => ({
+      ...prev,
+      renderPreview: (language, content, applyPreview) => {
+        keepFocusedSourceEditorOpen();
+        return prev.renderPreview(language, content, applyPreview);
+      },
+    }));
+  });
 
   /**
    * 直前に自分が Webview へ流し込んだ内容を serializer にかけた文字列。

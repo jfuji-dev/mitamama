@@ -65,6 +65,14 @@ function buildMermaidInitOptions(look: MermaidLook, layout: MermaidLayout, htmlL
   return {
     startOnLoad: false,
     securityLevel: "strict" as const,
+    // 構文エラー時に mermaid 自身のエラー図（爆弾アイコンの「Syntax error in text」）を
+    // 描かせない。既定（false）のままだと、render() はパースに失敗したときに
+    // 計測用の一時要素（#d<id>）を document.body に残したまま reject する。
+    // render の ID は毎回変わるので残った要素は掃除されず、構文エラーのたびに
+    // 文書の末尾へ積み上がり、書きかけの 1 文字目で画面が下端へ飛んで
+    // 入力が続けられなくなっていた（#8）。true にすると mermaid が一時要素を
+    // 片付けてから reject する。エラーはプレビュー欄に renderMermaidError で出す。
+    suppressErrorRendering: true,
     // 配色は VSCode のカラーテーマから都度算出する（ダークテーマで図が見にくくならないように）。
     ...resolveVscodeMermaidTheme(),
     // 見た目（look）・レイアウトエンジン（layout）はメニュー/設定で選べる

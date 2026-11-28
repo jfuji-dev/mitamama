@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   codeBlockLanguage,
   forEachCodeBlock,
+  keepFocusedSourceEditorOpen,
   labelCodeBlockTools,
   markPreviewOnlyCodeBlock,
 } from "../../src/webview/codeBlockDom";
@@ -82,5 +83,81 @@ describe("labelCodeBlockTools", () => {
     const button = block.querySelector(".copy-button")!;
     expect(button.getAttribute("title")).toBe("Copy code");
     expect(button.getAttribute("aria-label")).toBe("Copy code");
+  });
+});
+
+describe("keepFocusedSourceEditorOpen", () => {
+  // Crepe のコードブロック（常時プレビュー）の DOM を最低限だけ組み立てる。
+  // トグルボタンは Crepe 同様、押されたら .codemirror-host の hidden を外す。
+  function previewBlock() {
+    const block = codeBlock("mermaid");
+    block.classList.add("is-code-preview-block");
+    const toggle = document.createElement("button");
+    toggle.className = "preview-toggle-button";
+    const host = document.createElement("div");
+    host.className = "codemirror-host";
+    const content = document.createElement("div");
+    content.className = "cm-content";
+    content.tabIndex = 0;
+    host.append(content);
+    toggle.addEventListener("click", () => host.classList.remove("hidden"));
+    block.append(toggle, host);
+    document.body.append(block);
+    return { block, host, content, toggle };
+  }
+
+  let frames: FrameRequestCallback[];
+  const flushFrame = () => {
+    const pending = frames;
+    frames = [];
+    for (const cb of pending) {
+      cb(0);
+    }
+  };
+
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("入力中のエディタが隠されたら、ソース表示に戻してフォーカスを返す", () => {
+    const { host, content } = previewBlock();
+    content.focus();
+
+    keepFocusedSourceEditorOpen();
+    // Crepe がプレビューを反映してソースを隠し、フォーカスが外れる。
+    host.classList.add("hidden");
+    content.blur();
+    flushFrame();
+    expect(host.classList.contains("hidden")).toBe(false);
+    flushFrame();
+    expect(document.activeElement).toBe(content);
+  });
+
+  it("フォーカスが無いブロック（読んでいるだけ）はプレビューだけの表示のまま", () => {
+    const { host, toggle } = previewBlock();
+    let clicked = false;
+    toggle.addEventListener("click", () => (clicked = true));
+
+    keepFocusedSourceEditorOpen();
+    host.classList.add("hidden");
+    flushFrame();
+    expect(clicked).toBe(false);
+    expect(host.classList.contains("hidden")).toBe(true);
+  });
+
+  it("隠されなかったときはトグルを押さない（ソースを開いて書いているときに閉じてしまわない）", () => {
+    const { content, toggle } = previewBlock();
+    let clicked = false;
+    toggle.addEventListener("click", () => (clicked = true));
+    content.focus();
+
+    keepFocusedSourceEditorOpen();
+    flushFrame();
+    expect(clicked).toBe(false);
   });
 });
