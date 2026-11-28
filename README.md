@@ -1,6 +1,10 @@
 # Mitamama — WYSIWYG Markdown Editor
 
+[![Visual Studio Marketplace version](https://vsmarketplacebadges.dev/version-short/jfuji.mitamama.svg)](https://marketplace.visualstudio.com/items?itemName=jfuji.mitamama)
+
 Edit Markdown like a Word document, right in VS Code.
+
+**[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=jfuji.mitamama)**, or search for "Mitamama" in the Extensions view of VS Code.
 
 Mitamama comes from the Japanese _mitamama_ (見たまま), "just as you see it": the Japanese way of saying WYSIWYG (What You See Is What You Get). You write in the finished look, without thinking about the syntax, and the file stays plain `.md`.
 
