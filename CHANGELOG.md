@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Fix: typing the first character in a new Mermaid or math block no longer hides the source editor, so you can keep writing ([#8](https://github.com/jfuji-dev/mitamama/issues/8))
+- Fix: Mermaid "Syntax error in text" images no longer pile up at the bottom of the editor while a diagram is incomplete ([#8](https://github.com/jfuji-dev/mitamama/issues/8))
+
 ## 0.1.0
 
 First public release.
