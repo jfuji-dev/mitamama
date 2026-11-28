@@ -39,7 +39,7 @@ jobs:
         run: npm run package -- --out mitamama.vsix
 
       - name: VSIX をアーティファクトとして保存
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mitamama-vsix
           path: mitamama.vsix
