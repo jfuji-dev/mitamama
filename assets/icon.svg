@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Markdown WYSIWYG icon: markup and rendered text living on the same page">
+  <defs>
+    <linearGradient id="c-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4361"/>
+      <stop offset="1" stop-color="#1C2131"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#c-bg)"/>
+  <!-- page behind -->
+  <rect x="38" y="16" width="70" height="94" rx="8" fill="#FFFFFF" opacity="0.3" transform="rotate(7 64 64)"/>
+  <!-- page -->
+  <rect x="24" y="17" width="74" height="94" rx="8" fill="#FFFFFF"/>
+  <!-- rendered heading -->
+  <rect x="36" y="33" width="46" height="10" rx="3" fill="#3B82F6"/>
+  <!-- body line -->
+  <rect x="36" y="55" width="50" height="5" rx="2.5" fill="#C9D2E0"/>
+  <!-- line with **bold** markup visible around a bold word -->
+  <rect x="36" y="67" width="4" height="5" rx="2" fill="#F5A524"/>
+  <rect x="43" y="65.5" width="23" height="8" rx="2.5" fill="#2B3347"/>
+  <rect x="69" y="67" width="4" height="5" rx="2" fill="#F5A524"/>
+  <rect x="77" y="67" width="9" height="5" rx="2.5" fill="#C9D2E0"/>
+  <!-- list row -->
+  <circle cx="38.5" cy="84" r="2.5" fill="#C9D2E0"/>
+  <rect x="45" y="81.5" width="33" height="5" rx="2.5" fill="#C9D2E0"/>
+  <!-- caret -->
+  <rect x="81" y="78" width="3.2" height="14" rx="1.6" fill="#FF6B4A"/>
+</svg>

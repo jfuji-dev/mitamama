@@ -1,0 +1,215 @@
+/*
+ * GitHub は本文フォントとして自社の可変フォント "Mona Sans" を最優先に
+ * 使っている（例: github.com の <body> の font-family は
+ * '"Mona Sans VF", -apple-system, "system-ui", "Segoe UI", ...`）。
+ * フォールバックの -apple-system 系スタックだけでは実際の GitHub の見た目
+ * （字体そのもの）には届かないため、npm の `mona-sans` パッケージ
+ * (SIL OFL 1.1) の可変フォント (Mona-Sans.woff2, 132KB) を同梱し、
+ * @font-face で読み込む。esbuild が url() をバンドル時に dataurl 化する
+ * (esbuild.js の loader 設定) ため、追加の静的ファイル配信は不要。
+ */
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('mona-sans/Mona-Sans.woff2') format('woff2-variations');
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * GitHub の Markdown プレビューに準拠したプレビュースタイル。
+ *
+ * theme.css が定義する既定の --crepe-color-* (VSCode 追従) を、
+ * body[data-preview-style="github"] という属性セレクタ経由で詳細度を
+ * 上げて上書きする（import 順序も theme.css の後）。ライト値を既定にし、
+ * data-color-mode="dark" のときだけダーク値で上書きする。
+ *
+ * 色は GitHub の公開されているデザイントークン相当の値をハードコードして
+ * 持つ。github-markdown-css パッケージは追加しない: 見出しサイズやリストなど
+ * Crepe の reset.css と重複するセレクタを大量に含み、レイアウト崩れの
+ * リスクがあるため（このリポジトリが @milkdown/crepe/theme/common/style.css
+ * を丸ごと import せず個別 import しているのと同じ判断）。
+ *
+ * コードブロック（CodeMirror / one-dark）はこのスタイルでも対象外。
+ * 理由は theme.css のコメントを参照。
+ */
+
+/*
+ * body 自体の背景・文字色も揃える。.milkdown の背景色だけを差し替えていても
+ * 理論上は十分なはずだが（theme.css 側で min-height:100% にして .milkdown が
+ * 常にコンテンツ全体を覆うようにしてある）、オーバースクロール時の一瞬の
+ * 見切れ等に備えて body 側でも同じ色を明示しておく。
+ */
+body[data-preview-style="github"] {
+  background: #ffffff;
+  color: #1f2328;
+}
+body[data-preview-style="github"][data-color-mode="dark"] {
+  background: #0d1117;
+  color: #e6edf3;
+}
+
+body[data-preview-style="github"] .milkdown {
+  --crepe-color-background: #ffffff;
+  --crepe-color-on-background: #1f2328;
+  --crepe-color-surface: #f6f8fa;
+  --crepe-color-surface-low: #f6f8fa;
+  --crepe-color-on-surface: #1f2328;
+  --crepe-color-on-surface-variant: #59636e;
+  --crepe-color-outline: #d1d9e0;
+  --crepe-color-primary: #0969da;
+  --crepe-color-secondary: #eaeef2;
+  --crepe-color-on-secondary: #1f2328;
+  --crepe-color-inverse: #f6f8fa;
+  --crepe-color-on-inverse: #1f2328;
+  --crepe-color-inline-code: #1f2328;
+  --crepe-color-error: #d1242f;
+  --crepe-color-hover: #eaeef2;
+  --crepe-color-selected: #d1d9e0;
+  --crepe-color-inline-area: #d1d9e0;
+
+  /*
+   * GitHub (Primer) が実際に使っているフォントスタックそのもの。
+   * 見出しも本文と同じ sans-serif スタックを使う（serif 系ではない）。
+   * Noto Sans と絵文字フォントのフォールバックも含めて GitHub と揃える。
+   */
+  --crepe-font-title:
+    'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --crepe-font-default:
+    'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  /*
+   * インラインコード（`code`）やコードブロックのプレースホルダに使われる。
+   * CodeMirror 本体（コードエディタ / mermaid プレビュー領域）はこの変数を
+   * 参照しないため、one-dark 据え置きの方針とは競合しない。
+   */
+  --crepe-font-code:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+}
+
+body[data-preview-style="github"][data-color-mode="dark"] .milkdown {
+  --crepe-color-background: #0d1117;
+  --crepe-color-on-background: #e6edf3;
+  --crepe-color-surface: #151b23;
+  --crepe-color-surface-low: #151b23;
+  --crepe-color-on-surface: #e6edf3;
+  --crepe-color-on-surface-variant: #848d97;
+  --crepe-color-outline: #3d444d;
+  --crepe-color-primary: #4493f8;
+  --crepe-color-secondary: #21262d;
+  --crepe-color-on-secondary: #e6edf3;
+  --crepe-color-inverse: #151b23;
+  --crepe-color-on-inverse: #e6edf3;
+  --crepe-color-inline-code: #e6edf3;
+  --crepe-color-error: #f85149;
+  --crepe-color-hover: #21262d;
+  --crepe-color-selected: #3d444d;
+  --crepe-color-inline-area: rgba(110, 118, 129, 0.4);
+}
+
+/*
+ * 文字サイズ・行間は GitHub の Markdown 本文 (.markdown-body) に合わせて
+ * 16px / 1.5 にする。theme.css は VSCode 純正に揃えて 14px / 1.572 にしているので、
+ * GitHub スタイルのときだけ戻す。
+ */
+body[data-preview-style="github"] .milkdown {
+  --crepe-base-font-size: 16px;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror p {
+  line-height: 1.5;
+}
+
+/*
+ * 見出し: フォントファミリーだけ揃えても、Crepe の既定は見出しが
+ * font-weight:400 (通常の太さ) かつ GitHub よりかなり大きいサイズ
+ * (h1が2.625em等)なので、フォントファミリーを変えただけでは
+ * "GitHub らしさ" が出ない。GitHub (Primer) の実際のサイズ・太さに
+ * 合わせて上書きする。h1/h2 のみ下線を付けるのも GitHub と同じ。
+ */
+body[data-preview-style="github"] .milkdown .ProseMirror h1,
+body[data-preview-style="github"] .milkdown .ProseMirror h2,
+body[data-preview-style="github"] .milkdown .ProseMirror h3,
+body[data-preview-style="github"] .milkdown .ProseMirror h4,
+body[data-preview-style="github"] .milkdown .ProseMirror h5,
+body[data-preview-style="github"] .milkdown .ProseMirror h6 {
+  font-weight: 600;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h1 {
+  font-size: 2em;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h2 {
+  font-size: 1.5em;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h3 {
+  font-size: 1.25em;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h4 {
+  font-size: 1em;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h5 {
+  font-size: 0.875em;
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h6 {
+  font-size: 0.85em;
+  color: var(--crepe-color-on-surface-variant);
+}
+body[data-preview-style="github"] .milkdown .ProseMirror h1,
+body[data-preview-style="github"] .milkdown .ProseMirror h2 {
+  border-bottom: 1px solid var(--crepe-color-outline);
+  padding-bottom: 0.3em;
+}
+
+/* 強調も GitHub と同じ太さ (600) に。ブラウザ既定の bold (700) だと少し重い */
+body[data-preview-style="github"] .milkdown .ProseMirror strong {
+  font-weight: 600;
+}
+
+/* blockquote: 本文色を抑制色に、縦棒を outline 色に */
+body[data-preview-style="github"] .milkdown .ProseMirror blockquote {
+  color: var(--crepe-color-on-surface-variant);
+}
+body[data-preview-style="github"] .milkdown .ProseMirror blockquote::before {
+  background: var(--crepe-color-outline);
+}
+
+/* テーブル: 罫線色 + 偶数行の縞模様 */
+body[data-preview-style="github"] .milkdown-table-block th,
+body[data-preview-style="github"] .milkdown-table-block td {
+  border-color: var(--crepe-color-outline);
+}
+body[data-preview-style="github"] .milkdown-table-block tr:nth-child(2n) td {
+  background-color: var(--crepe-color-surface);
+}
+
+/*
+ * コードブロックの「プレビュー」部分（mermaid の図、数式の KaTeX 描画）だけは、
+ * コードエディタ部分（one-dark 固定、theme.css 参照）から切り離して
+ * GitHub 風の白背景に上書きする。.milkdown-code-block 自体の背景
+ * (--crepe-color-surface) が one-dark で固定されているため、
+ * このスコープだけ変数を再定義することで、mermaid.ts 側で設定した
+ * 紫/黄色の GitHub 風 themeVariables が正しい背景の上で見えるようにする。
+ * .cm-editor など編集領域はこの上書きの外なので one-dark のまま。
+ *
+ * color も明示的に上書きするのが重要: .milkdown-code-block は文字色を
+ * one-dark 固定の薄いグレー (#abb2bf) にしているため、ここで背景だけ白に
+ * 戻して文字色を上書きし忘れると、KaTeX（currentColor で描画する）の
+ * 数式がライトモードで薄いグレーの文字のまま白背景に乗り、ほぼ読めなく
+ * なる（mermaid は SVG 自体に色を持つため気づきにくい）。
+ */
+body[data-preview-style="github"] .milkdown-code-block .preview-panel {
+  --crepe-color-surface: #ffffff;
+  --crepe-color-on-surface: #1f2328;
+  --crepe-color-outline: #d1d9e0;
+  background: var(--crepe-color-surface);
+  color: var(--crepe-color-on-surface);
+  border-radius: 6px;
+  padding: 8px 0;
+}
+body[data-preview-style="github"][data-color-mode="dark"] .milkdown-code-block .preview-panel {
+  --crepe-color-surface: #0d1117;
+  --crepe-color-on-surface: #e6edf3;
+  --crepe-color-outline: #3d444d;
+}

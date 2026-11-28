@@ -1,0 +1,274 @@
+{
+  "name": "mitamama",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "keywords": [
+    "markdown",
+    "wysiwyg",
+    "editor",
+    "word",
+    "mermaid",
+    "preview",
+    "frontmatter",
+    "マークダウン",
+    "日本語",
+    "mitamama"
+  ],
+  "version": "0.0.1",
+  "publisher": "local",
+  "icon": "assets/icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jfuji-dev/mitamama.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": [
+    "onWebviewPanel:mitamama.mermaidPreview"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mitamama.editor",
+        "displayName": "%customEditor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "mitamama.open",
+        "title": "%command.open.title%",
+        "icon": "$(book)",
+        "category": "%category%"
+      },
+      {
+        "command": "mitamama.mermaid.openInEditor",
+        "title": "%command.mermaid.openInEditor.title%"
+      },
+      {
+        "command": "mitamama.mermaid.copySource",
+        "title": "%command.mermaid.copySource.title%"
+      },
+      {
+        "command": "mitamama.mermaid.resetPanZoom",
+        "title": "%command.mermaid.resetPanZoom.title%"
+      },
+      {
+        "command": "mitamama.diff.previousChange",
+        "title": "%command.diff.previousChange.title%",
+        "category": "%category%",
+        "icon": "$(arrow-up)"
+      },
+      {
+        "command": "mitamama.diff.nextChange",
+        "title": "%command.diff.nextChange.title%",
+        "category": "%category%",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "mitamama.diff.openFile",
+        "title": "%command.diff.openFile.title%",
+        "category": "%category%",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mitamama.open",
+          "when": "resourceLangId == markdown && activeCustomEditorId != mitamama.editor",
+          "group": "navigation"
+        },
+        {
+          "command": "mitamama.diff.previousChange",
+          "when": "activeWebviewPanelId == 'mitamama.diff'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mitamama.diff.nextChange",
+          "when": "activeWebviewPanelId == 'mitamama.diff'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "mitamama.diff.openFile",
+          "when": "activeWebviewPanelId == 'mitamama.diff'",
+          "group": "navigation@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "mitamama.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mitamama.mermaid.openInEditor",
+          "when": "false"
+        },
+        {
+          "command": "mitamama.mermaid.copySource",
+          "when": "false"
+        },
+        {
+          "command": "mitamama.mermaid.resetPanZoom",
+          "when": "false"
+        },
+        {
+          "command": "mitamama.diff.previousChange",
+          "when": "activeWebviewPanelId == 'mitamama.diff'"
+        },
+        {
+          "command": "mitamama.diff.nextChange",
+          "when": "activeWebviewPanelId == 'mitamama.diff'"
+        },
+        {
+          "command": "mitamama.diff.openFile",
+          "when": "activeWebviewPanelId == 'mitamama.diff'"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "mitamama.mermaid.openInEditor",
+          "when": "(webviewId == 'mitamama.editor' || webviewId == 'mitamama.diff') && webviewSection == 'mermaid'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mitamama.mermaid.copySource",
+          "when": "((webviewId == 'mitamama.editor' || webviewId == 'mitamama.diff') && webviewSection == 'mermaid') || webviewId == 'mitamama.mermaidPreview'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "mitamama.mermaid.resetPanZoom",
+          "when": "webviewId == 'mitamama.mermaidPreview' && !mermaidError",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "mitamama.diff.nextChange",
+        "key": "alt+f5",
+        "when": "activeWebviewPanelId == 'mitamama.diff'"
+      },
+      {
+        "command": "mitamama.diff.previousChange",
+        "key": "shift+alt+f5",
+        "when": "activeWebviewPanelId == 'mitamama.diff'"
+      }
+    ],
+    "configuration": {
+      "title": "%configuration.title%",
+      "properties": {
+        "mitamama.previewStyle": {
+          "type": "string",
+          "enum": [
+            "default",
+            "github"
+          ],
+          "enumDescriptions": [
+            "%config.previewStyle.enum.default%",
+            "%config.previewStyle.enum.github%"
+          ],
+          "default": "default",
+          "description": "%config.previewStyle.description%"
+        },
+        "mitamama.imageFolder": {
+          "type": "string",
+          "default": "img",
+          "scope": "resource",
+          "description": "%config.imageFolder.description%"
+        },
+        "mitamama.mermaidLook": {
+          "type": "string",
+          "enum": [
+            "classic",
+            "handDrawn",
+            "neo"
+          ],
+          "enumDescriptions": [
+            "%config.mermaidLook.enum.classic%",
+            "%config.mermaidLook.enum.handDrawn%",
+            "%config.mermaidLook.enum.neo%"
+          ],
+          "default": "classic",
+          "description": "%config.mermaidLook.description%"
+        },
+        "mitamama.mermaidLayout": {
+          "type": "string",
+          "enum": [
+            "dagre",
+            "elk"
+          ],
+          "enumDescriptions": [
+            "%config.mermaidLayout.enum.dagre%",
+            "%config.mermaidLayout.enum.elk%"
+          ],
+          "default": "dagre",
+          "description": "%config.mermaidLayout.description%"
+        },
+        "mitamama.mermaidCopyTheme": {
+          "type": "string",
+          "enum": [
+            "light",
+            "dark",
+            "editor"
+          ],
+          "enumDescriptions": [
+            "%config.mermaidCopyTheme.enum.light%",
+            "%config.mermaidCopyTheme.enum.dark%",
+            "%config.mermaidCopyTheme.enum.editor%"
+          ],
+          "default": "light",
+          "description": "%config.mermaidCopyTheme.description%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "build:prod": "node esbuild.js --production",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "npm run build:prod && vsce package"
+  },
+  "dependencies": {
+    "@milkdown/crepe": "^7.22.1",
+    "@milkdown/kit": "^7.22.1",
+    "dompurify": "^3.4.15",
+    "mermaid": "^12.0.0",
+    "remark-frontmatter": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.9.2",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
+    "mona-sans": "^1.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "lodash-es": "^4.18.1"
+  }
+}

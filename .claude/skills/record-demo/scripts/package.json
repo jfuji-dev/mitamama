@@ -1,0 +1,9 @@
+{
+  "name": "record-demo-scripts",
+  "private": true,
+  "type": "module",
+  "description": "README のデモ GIF を録画するスクリプト用の依存。拡張機能本体の依存には入れない。",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

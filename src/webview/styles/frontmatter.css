@@ -1,0 +1,66 @@
+/*
+ * フロントマター（文書先頭の `---` / `+++` で囲まれたメタデータ）のブロック。
+ *
+ * 本文ではなくメタデータなので、本文と地続きに見せずカード状の箱に入れ、
+ * 左上に記法のラベル（YAML / TOML）を出す。中身は YAML/TOML そのままの
+ * テキストとして編集できる（features/frontmatter.ts の code: true なノード）。
+ *
+ * 色はすべて --crepe-color-* 経由なので、プレビュースタイル（default /
+ * github）とライト/ダークの切り替えに自動で追従する。
+ */
+#app .milkdown .frontmatter {
+  position: relative;
+  margin: 0 0 1.5em;
+  padding: 2em 1em 0.8em;
+  border: 1px solid var(--crepe-color-outline);
+  border-radius: 6px;
+  background: var(--crepe-color-surface);
+  color: var(--crepe-color-on-surface);
+}
+
+/*
+ * 記法のラベル。ProseMirror の管理する DOM（箱そのものと中の <code>）に
+ * 要素を足さずに済むよう疑似要素で描く。
+ */
+#app .milkdown .frontmatter::before {
+  content: attr(data-format);
+  position: absolute;
+  top: 0.5em;
+  left: 1em;
+  font-family: var(--crepe-font-code);
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--crepe-color-on-surface-variant);
+  /* ラベルは表示だけのもの。選択・コピーの対象にしない。 */
+  user-select: none;
+  pointer-events: none;
+}
+
+#app .milkdown .frontmatter pre {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+#app .milkdown .frontmatter code {
+  display: block;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: var(--crepe-font-code);
+  font-size: 0.875em;
+  line-height: 1.5;
+  /* YAML/TOML はインデントが意味を持つので、空白と改行をそのまま見せる。 */
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+
+/* 空のフロントマター（`---` と `---` の間に何も無い）でも箱の高さを保つ。 */
+#app .milkdown .frontmatter code:empty::after {
+  content: "";
+  display: inline-block;
+  height: 1.5em;
+}

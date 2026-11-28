@@ -1,0 +1,16 @@
+.vscode/**
+.claude/**
+.github/**
+src/**
+sample/**
+node_modules/**
+esbuild.js
+tsconfig.json
+test/**
+vitest.config.mts
+.gitignore
+**/*.map
+assets/icon-candidates/**
+assets/icon.svg
+assets/demo.gif
+docs/**

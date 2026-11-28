@@ -1,0 +1,131 @@
+/*
+ * ここでは @media print 時にだけ、編集用の UI (ドラッグハンドル・ツールバー・
+ * リンクの編集ポップアップ・テーブル/画像のリサイズハンドル等) を消し、
+ * 本文だけが素直に紙面に流れるようレイアウトを調整する。
+ *
+ * 各セレクタは @milkdown/crepe 7.22.1 の theme/common/*.css (block-edit /
+ * link-tooltip / placeholder / toolbar / code-mirror / table / image-block /
+ * cursor) が実際に定義しているクラス名に対応する。
+ */
+@media print {
+  /* 右上の設定メニュー（プレビュースタイル切替 / この印刷メニュー自体） */
+  .wysiwyg-menu {
+    display: none !important;
+  }
+
+  /* ブロックの "+" / ドラッグハンドル、スラッシュメニュー */
+  .milkdown-block-handle,
+  .milkdown-slash-menu {
+    display: none !important;
+  }
+
+  /* リンクのホバープレビュー / 編集ポップアップ */
+  .milkdown-link-preview,
+  .milkdown-link-edit {
+    display: none !important;
+  }
+
+  /* 空段落のプレースホルダ ("/" でコマンド、等)。content:attr() な疑似要素。 */
+  .crepe-placeholder::before {
+    content: none !important;
+  }
+
+  /* テキスト選択時に浮かぶフォーマットツールバー */
+  .milkdown-toolbar {
+    display: none !important;
+  }
+
+  /* コードブロックの言語ピッカー、コピー/編集/プレビュー切替ボタン群。
+     mermaid/数式の描画結果そのもの (.preview-panel .preview) は残す。 */
+  .language-picker,
+  .milkdown-code-block .tools,
+  .preview-panel .preview-label,
+  .preview-panel .preview-divider {
+    display: none !important;
+  }
+
+  /* フロントマターは本文ではなくメタデータなので紙面には出さない
+     （VSCode 純正の Markdown プレビューも表示しない）。 */
+  .frontmatter {
+    display: none !important;
+  }
+
+  /* テーブルの行/列ドラッグハンドル・追加ボタン・ドラッグ中のプレビュー */
+  .handle,
+  .cell-handle,
+  .cell-handle .button-group,
+  .line-handle,
+  .line-handle .add-button,
+  .drag-preview {
+    display: none !important;
+  }
+
+  /* 画像ブロックの操作ボタン・リサイズハンドル・未設定/編集中の入力 UI */
+  .image-wrapper .operation,
+  .image-resize-handle,
+  .empty-image-inline,
+  .image-edit {
+    display: none !important;
+  }
+
+  /* ドロップ位置カーソル、ギャップカーソル、仮想キャレット（編集中のみ意味を持つ装飾） */
+  .crepe-drop-cursor,
+  .ProseMirror-gapcursor,
+  .ProseMirror-gapcursor::after,
+  [class*="prosemirror-virtual-cursor"] {
+    display: none !important;
+  }
+
+  /*
+   * 編集領域は画面表示用の上限幅 (900px + 左右の余白) と、末尾でクリックする
+   * 余白 (40vh) を持つが、紙面ではどちらも不要（後者は空白ページの原因になる）。
+   */
+  #app .milkdown .ProseMirror {
+    max-width: none;
+    padding: 0;
+  }
+
+  /*
+   * html/body/#app/.milkdown はエディタをタブいっぱいに広げるため height:100%
+   * 相当の指定を持つが、紙面では通常の流し込みでよい（固定高さのままだと
+   * 余分な空白ページになり得る）。背景色自体はここでは変更しない。
+   */
+  html,
+  body,
+  #app,
+  #app .milkdown {
+    height: auto;
+    min-height: 0;
+  }
+
+  /*
+   * 「画面に見えている通り」を印刷する方針なので、コードブロックの
+   * one-dark 固定背景や GitHub スタイルの縞模様などの背景色も含めて
+   * そのまま再現する。
+   */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 見出し直後の改ページ、要素途中での改ページを避ける */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    break-after: avoid-page;
+  }
+  img,
+  table,
+  .milkdown-code-block,
+  .milkdown-table-block,
+  pre {
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 1.5cm;
+  }
+}

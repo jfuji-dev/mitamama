@@ -1,0 +1,302 @@
+import { computeDocDiff } from "@milkdown/kit/plugin/diff";
+import { DOMSerializer, Fragment, type Node } from "@milkdown/kit/prose/model";
+import { Decoration } from "@milkdown/kit/prose/view";
+
+/**
+ * 差分表示（元の版 → 現在の版）の ProseMirror デコレーションを組み立てる。
+ *
+ * VSCode 標準の差分エディタ（インライン表示）に倣い、1 画面の中で
+ *  - 追加・変更されたブロックは緑の背景
+ *  - 削除されたブロックは元の版を赤い背景のウィジェットとして差し込む
+ *  - 段落内だけで完結する変更は文字単位で、追加を緑・削除を赤の取り消し線で示す
+ * とする。差分の計算自体は Milkdown の computeDocDiff（ブロック単位の LCS +
+ * prosemirror-changeset）に任せ、ここでは描画の仕方だけを決める。
+ *
+ * DOM に触るのはウィジェットが実際に描画されるときだけなので、この関数自体は
+ * DOM なしでも呼べる。
+ */
+
+export const DIFF_CLASS = {
+  /** 追加・変更されたブロック（緑の背景と左端のバー） */
+  insertedBlock: "wysiwyg-diff-inserted-block",
+  /** 段落内の文字単位の変更を含むブロック（左端のバーのみ） */
+  modifiedBlock: "wysiwyg-diff-modified-block",
+  /** 追加された文字 */
+  insertedText: "wysiwyg-diff-inserted-text",
+  /** 削除された文字（ウィジェット） */
+  removedText: "wysiwyg-diff-removed-text",
+  /** 削除されたブロック（ウィジェット） */
+  removedBlock: "wysiwyg-diff-removed-block",
+} as const;
+
+/** 変更箇所（ハンク）の通し番号を載せる属性。前後の変更への移動と概要ルーラーが使う。 */
+export const DIFF_HUNK_ATTR = "data-diff-hunk";
+
+/**
+ * 差分の比較から外す属性。どちらも表示には効かないのに、元の版（パーサの出力）と
+ * エディタ上の版（プラグインが後から書き換える）で値が食い違う。
+ *  - heading.id … 見出しテキストから自動採番される
+ *  - list_item.label … 番号付きリストの番号をプラグインが振り直す
+ */
+const IGNORE_ATTRS = {
+  heading: ["id"],
+  list_item: ["label"],
+};
+
+export interface DiffDecorations {
+  decorations: Decoration[];
+  /** 変更箇所（ハンク）の数。 */
+  hunkCount: number;
+}
+
+interface Block {
+  node: Node;
+  pos: number;
+}
+
+interface Change {
+  fromA: number;
+  toA: number;
+  fromB: number;
+  toB: number;
+}
+
+/**
+ * @param base 元の版（差分の左側）
+ * @param doc 現在エディタに表示している版（差分の右側）
+ */
+export function buildDiffDecorations(base: Node, doc: Node): DiffDecorations {
+  const changes = computeDocDiff(base, doc, { ignoreAttrs: IGNORE_ATTRS });
+  const builder = new DecorationBuilder(base, doc);
+  for (const change of changes) {
+    builder.add(change);
+  }
+  return builder.result();
+}
+
+class DecorationBuilder {
+  private readonly decorations: Decoration[] = [];
+  /** ブロックに付けるクラス（位置 → ノードとクラス名）。同じブロックに二重に付けない。 */
+  private readonly blocks = new Map<number, { node: Node; className: string; hunk: number }>();
+  private hunkCount = 0;
+  /** 直前の変更が属したトップレベルブロックの番号。近接した変更を 1 ハンクにまとめるのに使う。 */
+  private lastTopIndex: number | undefined;
+
+  constructor(
+    private readonly base: Node,
+    private readonly doc: Node,
+  ) {}
+
+  add(change: Change): void {
+    if (this.isInlineChange(change)) {
+      this.addInline(change);
+    } else {
+      this.addBlock(change);
+    }
+  }
+
+  result(): DiffDecorations {
+    const blocks = [...this.blocks].map(([pos, { node, className, hunk }]) =>
+      Decoration.node(pos, pos + node.nodeSize, { class: className, [DIFF_HUNK_ATTR]: String(hunk) }),
+    );
+    return { decorations: [...this.decorations, ...blocks], hunkCount: this.hunkCount };
+  }
+
+  /** 変更前後がどちらも同じ 1 つの段落（や見出し）の中に収まっているか。 */
+  private isInlineChange({ fromA, toA, fromB, toB }: Change): boolean {
+    if (fromA < toA) {
+      const $from = this.base.resolve(fromA);
+      if (!isRichTextblock($from.parent) || !$from.sameParent(this.base.resolve(toA))) {
+        return false;
+      }
+    }
+    const $from = this.doc.resolve(fromB);
+    return isRichTextblock($from.parent) && $from.sameParent(this.doc.resolve(toB));
+  }
+
+  private addInline(change: Change): void {
+    const { fromA, toA, fromB, toB } = change;
+    const hunk = this.hunkAt(fromB);
+    const attrs = { [DIFF_HUNK_ATTR]: String(hunk) };
+
+    if (fromA < toA) {
+      const removed = this.base.slice(fromA, toA).content;
+      this.decorations.push(
+        Decoration.widget(
+          fromB,
+          () => {
+            const span = document.createElement("span");
+            span.className = DIFF_CLASS.removedText;
+            span.setAttribute(DIFF_HUNK_ATTR, String(hunk));
+            span.appendChild(serializerFor(this.base).serializeFragment(removed));
+            return span;
+          },
+          // side: -1 で削除（赤）をキャレットの手前、追加（緑）をその後ろに並べる。
+          { side: -1, key: widgetKey("removed-text", removed), ignoreSelection: true },
+        ),
+      );
+    }
+    if (fromB < toB) {
+      this.decorations.push(Decoration.inline(fromB, toB, { class: DIFF_CLASS.insertedText, ...attrs }));
+    }
+
+    const $from = this.doc.resolve(fromB);
+    this.decorateBlock($from.before(), $from.parent, DIFF_CLASS.modifiedBlock, hunk);
+  }
+
+  private addBlock(change: Change): void {
+    const { fromA, toA, fromB, toB } = change;
+    // 元の版は削除ウィジェットとして描き直すので、表は行だけ取り出さず丸ごと描く。
+    // 現在の版は行（<tr>）にそのままクラスを付けられるので、中へ降りて行単位で示す。
+    const oldBlocks = fromA < toA ? collectBlocks(this.base, fromA, toA, { keepTables: true }) : [];
+    const newBlocks = fromB < toB ? collectBlocks(this.doc, fromB, toB, { keepTables: false }) : [];
+    const visibleOld = oldBlocks.filter((block) => !isEmptyTextblock(block.node));
+    const visibleNew = newBlocks.filter((block) => !isEmptyTextblock(block.node));
+    // 空段落の出入りだけ（Crepe が末尾に空段落を補うなど）は見た目に表れないので変更として扱わない。
+    if (visibleOld.length === 0 && visibleNew.length === 0) {
+      return;
+    }
+
+    // 削除されたブロックは、置き換わった新しいブロックの直前（無ければ削除された位置）に差し込む。
+    const anchor = newBlocks[0]?.pos ?? blockBoundary(this.doc, fromB);
+    const hunk = this.hunkAt(anchor);
+
+    if (visibleOld.length > 0) {
+      const nodes = visibleOld.map((block) => block.node);
+      this.decorations.push(
+        Decoration.widget(anchor, () => this.renderRemovedBlocks(nodes, hunk), {
+          side: -1,
+          key: widgetKey("removed-block", Fragment.from(nodes)),
+          ignoreSelection: true,
+        }),
+      );
+    }
+
+    for (const { node, pos } of visibleNew) {
+      this.decorateBlock(pos, node, DIFF_CLASS.insertedBlock, hunk);
+      // 一部だけが変わったブロックは、変わった文字も濃い色で示す（VSCode の文字単位の強調と同じ）。
+      const end = pos + node.nodeSize;
+      if (isRichTextblock(node) && (pos < fromB || toB < end)) {
+        const from = Math.max(fromB, pos + 1);
+        const to = Math.min(toB, end - 1);
+        if (from < to) {
+          this.decorations.push(
+            Decoration.inline(from, to, { class: DIFF_CLASS.insertedText, [DIFF_HUNK_ATTR]: String(hunk) }),
+          );
+        }
+      }
+    }
+  }
+
+  private renderRemovedBlocks(nodes: Node[], hunk: number): HTMLElement {
+    const container = document.createElement("div");
+    container.className = DIFF_CLASS.removedBlock;
+    container.setAttribute(DIFF_HUNK_ATTR, String(hunk));
+    const serializer = serializerFor(this.base);
+    for (const node of nodes) {
+      try {
+        container.appendChild(serializer.serializeNode(node));
+      } catch {
+        // toDOM を持たないノードなど。中身の文字だけでも見せる。
+        const fallback = document.createElement("pre");
+        fallback.textContent = node.textContent;
+        container.appendChild(fallback);
+      }
+    }
+    // 見出しの id などが現在の版と重複すると、ページ内リンクの飛び先が削除側になってしまう。
+    for (const element of container.querySelectorAll("[id]")) {
+      element.removeAttribute("id");
+    }
+    return container;
+  }
+
+  /**
+   * ブロックにクラスを付ける。1 つのブロックには複数の変更が当たることがあるので
+   * （段落内の 2 箇所が別々に変わった場合など）位置ごとに 1 つだけ覚えておき、
+   * 実際のデコレーションは result() でまとめて作る。どちらのクラスも左端のバーを
+   * 出すため、重ねると二重に描かれてしまう。
+   */
+  private decorateBlock(pos: number, node: Node, className: string, hunk: number): void {
+    // 「追加」（緑背景）は「変更」（青いバーだけ）より情報が多いので優先する。
+    if (this.blocks.get(pos)?.className === DIFF_CLASS.insertedBlock) {
+      return;
+    }
+    this.blocks.set(pos, { node, className, hunk });
+  }
+
+  /**
+   * pos を含むトップレベルブロックが直前の変更と同じか隣なら同じハンク、離れていれば
+   * 新しいハンクの番号を返す（VSCode でも連続した行の変更は 1 つの変更として移動する）。
+   */
+  private hunkAt(pos: number): number {
+    const topIndex = this.doc.resolve(Math.min(pos, this.doc.content.size)).index(0);
+    if (this.lastTopIndex === undefined || topIndex - this.lastTopIndex > 1) {
+      this.hunkCount++;
+    }
+    this.lastTopIndex = topIndex;
+    return this.hunkCount - 1;
+  }
+}
+
+/**
+ * [from, to) にかかるブロックを集める。丸ごと含まれるブロックはそのまま、
+ * 一部だけかかるコンテナ（リストや引用）は中へ降りて、かかっている子だけを取る。
+ * 段落・コードブロックは一部だけかかっていても丸ごと取る。keepTables なら表も丸ごと取る
+ * （表の行やセルだけを取り出しても表として描けないため）。
+ */
+export function collectBlocks(doc: Node, from: number, to: number, options: { keepTables: boolean }): Block[] {
+  const blocks: Block[] = [];
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isBlock) {
+      return false;
+    }
+    const contained = from <= pos && pos + node.nodeSize <= to;
+    const indivisible =
+      node.isTextblock || node.isAtom || (options.keepTables && node.type.spec.tableRole === "table");
+    if (contained || indivisible) {
+      blocks.push({ node, pos });
+      return false;
+    }
+    return true;
+  });
+  return blocks;
+}
+
+/** 文字単位のデコレーションが描画できるテキストブロック（コードブロックは CodeMirror が描くので除く）。 */
+function isRichTextblock(node: Node): boolean {
+  return node.isTextblock && !node.type.spec.code;
+}
+
+function isEmptyTextblock(node: Node): boolean {
+  return node.isTextblock && node.content.size === 0;
+}
+
+/** pos が段落の中なら、その段落の直前（ブロックの境目）に寄せる。 */
+function blockBoundary(doc: Node, pos: number): number {
+  const $pos = doc.resolve(pos);
+  return $pos.parent.inlineContent ? $pos.before() : pos;
+}
+
+/**
+ * 削除ウィジェットの同一性を決める鍵。
+ *
+ * 位置ではなく中身から作る。差分は編集が止まるたびに計算し直すので、位置を鍵にすると
+ * 打つたびに鍵が変わり、ProseMirror がウィジェットの DOM を作り直してしまう。
+ * キャレットのすぐ手前にある DOM が入れ替わるとカーソルの表示位置が飛ぶので、
+ * 中身が変わっていない限り同じ鍵にして作り直させない。
+ */
+function widgetKey(prefix: string, content: Fragment): string {
+  return `${prefix}-${content.textBetween(0, content.size, "\n")}`;
+}
+
+const serializers = new WeakMap<object, DOMSerializer>();
+
+function serializerFor(node: Node): DOMSerializer {
+  const schema = node.type.schema;
+  let serializer = serializers.get(schema);
+  if (!serializer) {
+    serializer = DOMSerializer.fromSchema(schema);
+    serializers.set(schema, serializer);
+  }
+  return serializer;
+}

@@ -1,0 +1,73 @@
+/*
+ * mermaid の図・数式（$$...$$）のコードブロックは「コードブロックの箱」を
+ * 見せず、描画結果だけを本文にシームレスに表示する。普段は枠・背景・
+ * パディングが無く、カーソルを乗せたときだけコピー / 編集切り替え
+ * （プレビュー表示のオン・オフ）のツールだけが右上に浮かび上がる。
+ * 言語ピッカー（"mermaid" / "latex" というラベル）は不要なので常に非表示にする。
+ *
+ * プレビュースタイル（default / github）に関わらず共通の見た目。色ではなく
+ * レイアウトの話なので、既存の --crepe-color-* 変数（プレビュースタイルごとに
+ * 値が変わる）にそのまま乗せれば自然に馴染む。
+ *
+ * .is-code-preview-block は main.ts の markPreviewOnlyCodeBlocks() が付与する
+ * （DOM 上に言語名を判別できる属性が無いため、.language-button のテキストで判定）。
+ *
+ * 「編集とプレビューが同時に見える」体験自体は変えていない: 言語ピッカーの
+ * 隣にある .preview-toggle-button（Crepe 標準機能）を押すと、そのまま
+ * .codemirror-host が現れて今まで通り編集しながらプレビューを見られる。
+ * ここで変えているのは、それを押すまでの「読んでいるだけのとき」の見た目だけ。
+ * ツールの表示・非表示自体は Crepe 標準の :hover 制御（code-mirror.css）に乗る。
+ */
+#app .milkdown .milkdown-code-block.is-code-preview-block {
+  background: transparent;
+  padding: 0;
+  /*
+   * .milkdown-code-block は文字色を one-dark 固定の薄いグレーに上書きして
+   * いる（コードエディタ配色を保つため）。箱を消して背景を透明にすると
+   * ページの地の色がそのまま透けるので、文字色も地の文と同じ色
+   * （--crepe-color-preview-foreground、theme.css 参照）に戻す。
+   * これをしないとライトモードで薄いグレーの数式が白背景に埋もれて読めない。
+   */
+  color: var(--crepe-color-preview-foreground);
+}
+
+#app .milkdown .milkdown-code-block.is-code-preview-block .tools {
+  position: absolute;
+  top: 4px;
+  left: auto;
+  right: 4px;
+  z-index: 10;
+  width: auto;
+}
+
+#app .milkdown .milkdown-code-block.is-code-preview-block .language-button {
+  display: none;
+}
+
+#app .milkdown .milkdown-code-block.is-code-preview-block .preview-panel {
+  padding: 0;
+}
+
+#app .milkdown .milkdown-code-block.is-code-preview-block .preview-panel .preview {
+  padding: 0;
+}
+
+/*
+ * コード編集面を開いたとき（Edit 相当）は、コードブロックらしい枠を戻す。
+ * ただし .tools（Copy / Edit・Hide ボタン）の位置は変えない: クリックした
+ * 瞬間にボタンが別の場所へ移動すると押しづらい・押した直後にまた押しにくい
+ * ので、常に右上オーバーレイのまま固定する。その代わり、コードエディタが
+ * ボタンの下に隠れないよう .codemirror-host に上マージンを確保する。
+ */
+#app .milkdown .milkdown-code-block.is-code-preview-block:has(.codemirror-host:not(.hidden)) {
+  background: var(--crepe-color-surface);
+  padding: 8px 20px 20px;
+  /* 箱が戻るので、文字色も one-dark 固定（コードエディタ配色）に戻す。 */
+  color: var(--crepe-color-on-background);
+}
+#app .milkdown .milkdown-code-block.is-code-preview-block:has(.codemirror-host:not(.hidden)) .codemirror-host {
+  margin-top: 32px;
+}
+#app .milkdown .milkdown-code-block.is-code-preview-block:has(.codemirror-host:not(.hidden)) .preview-panel {
+  padding: inherit;
+}

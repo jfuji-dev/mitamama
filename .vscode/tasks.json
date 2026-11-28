@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // F5 の preLaunchTask。一度だけ走って終わるので、
+      // 背景タスクの problemMatcher による「起動完了の判定」が要らない。
+      "label": "build",
+      "type": "npm",
+      "script": "build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      // 手動で起動して回しておく用（ターミナル → タスクの実行 → watch）。
+      // F5 のゲートには使わないので problemMatcher は不要。
+      "label": "watch",
+      "type": "npm",
+      "script": "watch",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

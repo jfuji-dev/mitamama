@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Markdown WYSIWYG icon: raw markdown and preview merged into one pane">
+  <defs>
+    <linearGradient id="b-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4361"/>
+      <stop offset="1" stop-color="#1C2131"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#b-bg)"/>
+  <rect x="13" y="24" width="102" height="72" rx="10" fill="#FFFFFF"/>
+  <!-- left: raw markdown -->
+  <g transform="translate(24,34) scale(0.55)" fill="#F5A524">
+    <path d="M6 0h2.8l-2.6 16H3.4z"/>
+    <path d="M12.4 0h2.8l-2.6 16H9.8z"/>
+    <rect x="1" y="4.2" width="15" height="2.8" rx="1.4"/>
+    <rect x="0.3" y="9.6" width="15" height="2.8" rx="1.4"/>
+  </g>
+  <rect x="36" y="36" width="20" height="4.6" rx="2.3" fill="#C9D2E0"/>
+  <rect x="24" y="50" width="32" height="4.6" rx="2.3" fill="#C9D2E0"/>
+  <rect x="24" y="64" width="5" height="4.6" rx="2.3" fill="#F5A524"/>
+  <rect x="33" y="64" width="23" height="4.6" rx="2.3" fill="#C9D2E0"/>
+  <!-- seam -->
+  <path d="M64 32V47M64 73V88" stroke="#AFB9CB" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 5"/>
+  <!-- merge arrow -->
+  <path d="M56 60h12" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M65 53l9 7-9 7z" fill="#3B82F6"/>
+  <!-- right: rendered -->
+  <rect x="80" y="34" width="24" height="9" rx="3" fill="#3B82F6"/>
+  <rect x="80" y="50" width="24" height="4.6" rx="2.3" fill="#C9D2E0"/>
+  <rect x="80" y="64" width="17" height="4.6" rx="2.3" fill="#C9D2E0"/>
+</svg>

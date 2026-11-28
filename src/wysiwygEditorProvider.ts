@@ -1,0 +1,295 @@
+import * as vscode from "vscode";
+import {
+  affectsPreviewStyle,
+  getImageFolder,
+  getPreviewStyleState,
+  normalizeImageFolder,
+  updateImageFolder,
+  updateMermaidCopyTheme,
+  updateMermaidLayout,
+  updateMermaidLook,
+  updatePreviewStyle,
+  validateImageFolderInput,
+} from "./config";
+import { getLfText } from "./documentText";
+import { saveUploadedImage } from "./imageStore";
+import type { FromWebview, FromWebviewOf, ToWebview } from "./messages";
+import type { MermaidPreviewManager } from "./mermaidPreviewPanel";
+import { openLink } from "./openLink";
+import { isMermaidCopyTheme, isMermaidLayout, isMermaidLook, isPreviewStyle } from "./previewStyles";
+import { buildWebviewHtml } from "./webviewHtml";
+
+/**
+ * `.md` を Webview 上の WYSIWYG エディタで開くプロバイダ。
+ *
+ * ファイルの中身は普通の TextDocument のままで、こちらは全文テキストを
+ * Webview と往復させるだけ。保存・dirty 管理・履歴はすべて VSCode 側の仕組みに乗る。
+ *
+ * 設定の読み書きは config.ts、画像の保存は imageStore.ts、ホスト HTML の生成は
+ * webviewHtml.ts、mermaid 図の別タブ表示は mermaidPreviewPanel.ts、1 画面の差分表示は
+ * diffView.ts に委ねてあり、このクラスは同期とメッセージの振り分けだけを持つ。
+ */
+export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
+  static readonly viewType = "mitamama.editor";
+
+  // 開いている全パネル。設定/テーマ変更を全パネルへ再配信するために追跡する。
+  private readonly panels = new Set<vscode.WebviewPanel>();
+
+  /**
+   * カスタムエディタが開かれるたびに呼ばれる。差分の左右として開かれたことの検出
+   * （diffView.ts の SideBySideDiffDetector）に使う。
+   */
+  onDidResolveEditor: ((document: vscode.TextDocument, panel: vscode.WebviewPanel) => void) | undefined;
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly mermaidPreviews: Pick<MermaidPreviewManager, "openPreview" | "broadcastPreviewStyle">,
+  ) {
+    context.subscriptions.push(
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (affectsPreviewStyle(event)) {
+          this.broadcastPreviewStyle();
+        }
+      }),
+      vscode.window.onDidChangeActiveColorTheme(() => {
+        this.broadcastPreviewStyle();
+      }),
+    );
+  }
+
+  resolveCustomTextEditor(
+    document: vscode.TextDocument,
+    panel: vscode.WebviewPanel,
+    _token: vscode.CancellationToken,
+  ): void {
+    this.attach(panel, () => document);
+    this.onDidResolveEditor?.(document, panel);
+  }
+
+  /**
+   * Webview パネルに WYSIWYG エディタを載せ、文書との同期を張る。
+   * カスタムエディタのほか、1 画面の差分タブ（diffView.ts）もこれを使う。
+   *
+   * @param getDocument 同期する文書。差分タブでは VSCode が文書を開き直すことがあるので、
+   *   その都度最新のものを返す関数として受け取る。
+   * @param options.readOnly Webview からの編集を文書に書き込まない。
+   * @param options.onReady Webview の準備ができて本文を渡した直後に呼ばれる。
+   */
+  attach(
+    panel: vscode.WebviewPanel,
+    getDocument: () => vscode.TextDocument,
+    options: { readOnly?: boolean; onReady?: () => void } = {},
+  ): void {
+    const initialUri = getDocument().uri;
+    const docDir = vscode.Uri.joinPath(initialUri, "..");
+
+    panel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [
+        this.context.extensionUri,
+        // 相対パス画像を読めるようにする。ワークスペース外のファイルでも
+        // 少なくとも同じディレクトリの画像は表示できる。
+        vscode.workspace.getWorkspaceFolder(initialUri)?.uri ?? docDir,
+      ],
+    };
+    panel.webview.html = buildWebviewHtml({
+      webview: panel.webview,
+      extensionUri: this.context.extensionUri,
+      docDir,
+      previewStyle: getPreviewStyleState(),
+    });
+
+    this.panels.add(panel);
+
+    // 直近に Webview から受け取った本文。自分が起こした変更を送り返さないための目印。
+    let lastFromWebview: string | undefined;
+
+    const changeSub = vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document.uri.toString() !== initialUri.toString()) {
+        return;
+      }
+      const text = getLfText(event.document);
+      if (text === lastFromWebview) {
+        return;
+      }
+      this.postMessage(panel, { type: "setText", text });
+    });
+    // Webview から届き、まだ文書に書き込んでいない最新の本文。
+    let pendingEditText: string | undefined;
+    // applyEdit を 1 つずつ順番に流すための列（"edit" の処理を参照）。
+    let editQueue: Promise<void> = Promise.resolve();
+
+    const applyPendingEdit = async (): Promise<void> => {
+      const text = pendingEditText;
+      pendingEditText = undefined;
+      if (text === undefined) {
+        // 先に並んだ処理がこの本文もまとめて書き込み済み。
+        return;
+      }
+      const document = getDocument();
+      if (text === getLfText(document)) {
+        return;
+      }
+      // applyEdit が起こす onDidChangeTextDocument より先に目印を立てる
+      // （後にすると、自分が書いた内容をそのまま Webview へ送り返してしまう）。
+      lastFromWebview = text;
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(document.uri, fullRange(document), text);
+      await vscode.workspace.applyEdit(edit);
+    };
+
+    panel.onDidDispose(() => {
+      changeSub.dispose();
+      this.panels.delete(panel);
+    });
+
+    panel.webview.onDidReceiveMessage(async (message: FromWebview) => {
+      switch (message.type) {
+        // Webview のスクリプトが読み込まれる前の postMessage は捨てられるので、
+        // 初回の本文は Crepe の準備完了を待ってから渡す。
+        case "ready":
+          this.postMessage(panel, { type: "setText", text: getLfText(getDocument()) });
+          options.onReady?.();
+          return;
+
+        case "edit": {
+          if (options.readOnly) {
+            return;
+          }
+          // applyEdit は非同期なので、速く入力すると前の edit の適用中に次の edit が届く。
+          // 並行に applyEdit すると、前の edit の onDidChangeTextDocument が届いた時点で
+          // 目印（lastFromWebview）はもう次の本文に書き換わっており、古い本文を
+          // 「外部からの変更」と誤認して setText で送り返してしまう。Webview はそれで
+          // 本文を丸ごと置き換えるため、その間に打った文字が消える。
+          // これを防ぐため edit は 1 つずつ順番に適用し、適用待ちのあいだに届いた
+          // edit は最新の本文だけにまとめる（全文置換なので途中の版は不要）。
+          pendingEditText = message.text;
+          editQueue = editQueue.then(applyPendingEdit).catch((error: unknown) => {
+            console.error("Mitamama: failed to apply the edit", error);
+          });
+          await editQueue;
+          return;
+        }
+
+        case "save":
+          if (!options.readOnly) {
+            await getDocument().save();
+          }
+          return;
+
+        case "setPreviewStyle":
+          if (isPreviewStyle(message.style)) {
+            // 設定を更新するとこのクラスの onDidChangeConfiguration が発火し、
+            // broadcastPreviewStyle() 経由でこのパネルを含む全パネルに反映される。
+            await updatePreviewStyle(message.style);
+          }
+          return;
+
+        case "setMermaidLook":
+          // setPreviewStyle と同様、設定の更新は onDidChangeConfiguration 経由で
+          // 全パネルに配信される。
+          if (isMermaidLook(message.look)) {
+            await updateMermaidLook(message.look);
+          }
+          return;
+
+        case "setMermaidLayout":
+          if (isMermaidLayout(message.layout)) {
+            await updateMermaidLayout(message.layout);
+          }
+          return;
+
+        case "setMermaidCopyTheme":
+          if (isMermaidCopyTheme(message.theme)) {
+            await updateMermaidCopyTheme(message.theme);
+          }
+          return;
+
+        case "saveImage":
+          await this.saveImage(panel, docDir, message);
+          return;
+
+        case "configureImageFolder":
+          await configureImageFolder(initialUri);
+          return;
+
+        case "openMermaidInEditor":
+          this.mermaidPreviews.openPreview(message.source, initialUri);
+          return;
+
+        case "openLink":
+          await openLink(message.href, initialUri, { markdownViewType: WysiwygEditorProvider.viewType });
+          return;
+      }
+    });
+  }
+
+  /**
+   * 画像を保存し、結果を requestId 付きで Webview へ返す。
+   *
+   * Webview からの postMessage は一方向で戻り値を返せないため、
+   * requestId で Promise（Webview 側の onUpload）と応答を対応させる。
+   */
+  private async saveImage(
+    panel: vscode.WebviewPanel,
+    docDir: vscode.Uri,
+    message: FromWebviewOf<"saveImage">,
+  ): Promise<void> {
+    try {
+      const relativePath = await saveUploadedImage(docDir, message.fileName, message.dataUrl);
+      this.postMessage(panel, {
+        type: "imageSaved",
+        requestId: message.requestId,
+        path: relativePath,
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      this.postMessage(panel, {
+        type: "imageSaveError",
+        requestId: message.requestId,
+        message: errorMessage,
+      });
+      void vscode.window.showErrorMessage(vscode.l10n.t("Failed to save the image: {0}", errorMessage));
+    }
+  }
+
+  /** 設定変更・テーマ変更があったとき、開いている全パネルへ最新状態を配信する。 */
+  private broadcastPreviewStyle(): void {
+    const state = getPreviewStyleState();
+    for (const panel of this.panels) {
+      this.postMessage(panel, { type: "setPreviewStyle", ...state });
+    }
+    // 別タブで開いた mermaid 図にも同じ見た目・レイアウトを反映する。
+    this.mermaidPreviews.broadcastPreviewStyle(state);
+  }
+
+  private postMessage(panel: vscode.WebviewPanel, message: ToWebview): void {
+    void panel.webview.postMessage(message);
+  }
+}
+
+/**
+ * ハンバーガーメニューの「画像の保存先フォルダ...」から呼ばれる。
+ *
+ * Webview の iframe には allow-modals が付与されておらず window.prompt() が
+ * 機能しないため、拡張機能ホスト側で showInputBox を出す。
+ * 入力値は Markdown ファイルからの相対パスとして扱う
+ * （絶対パスや `..` を含むものは弾く）。
+ */
+async function configureImageFolder(documentUri: vscode.Uri): Promise<void> {
+  const input = await vscode.window.showInputBox({
+    title: vscode.l10n.t("Image Folder"),
+    prompt: vscode.l10n.t("Enter a path relative to the Markdown file."),
+    value: getImageFolder(documentUri),
+    validateInput: validateImageFolderInput,
+  });
+  if (input === undefined) {
+    return;
+  }
+  await updateImageFolder(normalizeImageFolder(input));
+}
+
+function fullRange(document: vscode.TextDocument): vscode.Range {
+  const lastLine = document.lineAt(Math.max(document.lineCount - 1, 0));
+  return new vscode.Range(new vscode.Position(0, 0), lastLine.range.end);
+}

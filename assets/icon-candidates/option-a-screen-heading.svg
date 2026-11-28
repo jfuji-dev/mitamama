@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Markdown WYSIWYG icon: heading markup rendered live on screen">
+  <defs>
+    <linearGradient id="a-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A4361"/>
+      <stop offset="1" stop-color="#1C2131"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#a-bg)"/>
+  <!-- stand -->
+  <rect x="57" y="86" width="14" height="13" fill="#7C89A6"/>
+  <rect x="41" y="97" width="46" height="8" rx="4" fill="#7C89A6"/>
+  <!-- screen -->
+  <rect x="15" y="21" width="98" height="71" rx="9" fill="#FFFFFF"/>
+  <!-- '#' markup -->
+  <g transform="translate(27,33) scale(0.8)" fill="#F5A524">
+    <path d="M6 0h2.8l-2.6 16H3.4z"/>
+    <path d="M12.4 0h2.8l-2.6 16H9.8z"/>
+    <rect x="1" y="4.2" width="15" height="2.8" rx="1.4"/>
+    <rect x="0.3" y="9.6" width="15" height="2.8" rx="1.4"/>
+  </g>
+  <!-- rendered heading -->
+  <rect x="45" y="34" width="53" height="11" rx="3.5" fill="#3B82F6"/>
+  <!-- body -->
+  <rect x="27" y="56" width="71" height="5.5" rx="2.75" fill="#C9D2E0"/>
+  <rect x="27" y="68" width="46" height="5.5" rx="2.75" fill="#C9D2E0"/>
+  <!-- caret -->
+  <rect x="76.5" y="63" width="3.2" height="15" rx="1.6" fill="#FF6B4A"/>
+</svg>

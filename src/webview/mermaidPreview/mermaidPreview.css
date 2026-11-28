@@ -1,0 +1,104 @@
+/*
+ * mermaid 図を別タブで開いたプレビューパネルのスタイル。
+ * コントロールの配色は VSCode 本体の「Open Diagram in Editor」（mermaid-markdown-features の
+ * editorManager.ts）と同じ VSCode のテーマ変数を使う。
+ */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  /* WYSIWYG エディタ本文（theme.css の --crepe-color-background）と同じ背景にする。 */
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+}
+
+/* display: flex 等を指定した要素でも hidden 属性（構文エラー時の表示切り替え）を効かせる。 */
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.mermaid-preview-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: default;
+}
+
+.mermaid-preview-content {
+  /* 図の実寸のまま transform で拡大縮小するので、コンテナ幅に合わせて縮めない。 */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+.mermaid-preview-content svg {
+  display: block;
+}
+
+.mermaid-preview-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 100;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-editorWidget-border, transparent);
+  border-radius: 6px;
+}
+
+.mermaid-preview-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: var(--vscode-icon-foreground);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mermaid-preview-controls button:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.mermaid-preview-controls button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.mermaid-preview-controls button.is-active {
+  background: var(--vscode-toolbar-activeBackground);
+  color: var(--vscode-focusBorder);
+}
+
+.mermaid-preview-error-container {
+  padding: 1rem;
+}
+
+/* renderMermaidError が出す要素。WYSIWYG エディタ側（theme.css）と同じ見た目。 */
+.mermaid-preview-error {
+  white-space: pre-wrap;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 13px;
+  color: #e06c75;
+}

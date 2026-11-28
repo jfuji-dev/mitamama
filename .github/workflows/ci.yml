@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 型チェック・テスト・パッケージ
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 依存関係のインストール
+        run: npm ci
+
+      - name: 型チェック
+        run: npm run typecheck
+
+      - name: テスト
+        run: npm test
+
+      - name: VSIX の作成
+        run: npm run package -- --out mitamama.vsix
+
+      - name: VSIX をアーティファクトとして保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: mitamama-vsix
+          path: mitamama.vsix
+          if-no-files-found: error
+          retention-days: 14

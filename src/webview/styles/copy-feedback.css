@@ -1,0 +1,21 @@
+/* コピーボタンの下に一時的に出すメッセージ（features/copyFeedback.ts）。 */
+.copy-feedback {
+  position: absolute;
+  z-index: 100;
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-editorHoverWidget-border, transparent);
+  border-radius: 4px;
+  background: var(--vscode-editorHoverWidget-background, #333);
+  color: var(--vscode-editorHoverWidget-foreground, #fff);
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media print {
+  .copy-feedback {
+    display: none;
+  }
+}

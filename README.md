@@ -1,0 +1,65 @@
+# Mitamama — WYSIWYG Markdown Editor
+
+Edit Markdown like a Word document, right in VS Code.
+
+Mitamama comes from the Japanese _mitamama_ (見たまま), "just as you see it": the Japanese way of saying WYSIWYG (What You See Is What You Get). You write in the finished look, without thinking about the syntax, and the file stays plain `.md`.
+
+![Editing headings, lists, tasks and a mermaid diagram in the WYSIWYG view, then showing the Markdown source side by side](assets/demo.gif)
+
+## Features
+
+- **Edit in the rendered view**: headings, lists, task lists, tables, links, images, code blocks, footnotes and math
+- **Mermaid diagrams**: edit the source and see the diagram right away, open it in its own tab with pan and zoom, or copy it as a PNG image
+- **Diffs in one view**: changes in Source Control are highlighted in place, and you can keep editing
+- **Front matter**: YAML / TOML front matter shows as its own block that you edit as is
+- **Images**: paste or drop an image to save it in a folder next to your Markdown file (`img` by default)
+- **Follows your theme**: matches your VS Code color theme, or switch to a GitHub-style look
+- **English and Japanese**: menus and messages follow your VS Code display language
+
+## Getting Started
+
+Open a `.md` file and switch to Mitamama in any of these ways:
+
+- Click the book icon at the top right of the editor
+- Run **Mitamama: Open in WYSIWYG Editor** from the Command Palette
+- Right-click the file in the Explorer
+- Right-click the editor tab → **Reopen Editor With...** → _Mitamama_
+
+**Note:** The first time you edit a file, the syntax of the whole file is normalized (for example, `-` bullets become `*`). Your content is never lost, only how it is written. Just opening a file does not change it.
+
+### Make it the default editor
+
+Right-click a `.md` file → **Reopen Editor With...** → **Configure default editor for '\*.md'...** → _Mitamama_, or add this to your `settings.json`:
+
+```json
+"workbench.editorAssociations": {
+  "*.md": "mitamama.editor"
+}
+```
+
+Add `"*.markdown"` the same way to cover `.markdown` files too.
+
+## Tips
+
+- **Line break inside a paragraph**: `Shift+Enter` or `Alt+Enter` (`Option+Enter` on macOS). It is saved as a trailing `\`, or as `<br>` in table cells and headings.
+- **Links**: `Cmd+Click` (`Ctrl+Click` on Windows / Linux) to open. Other Markdown files open in Mitamama.
+- **Dollar signs**: `$...$` and `$$...$$` are treated as math. To write amounts like `$100`, escape them as `\$100`.
+- **Front matter**: insert it from the slash menu (`/`) → **Advanced → Front Matter**.
+- **Diffs**: move between changes with the ↑ / ↓ buttons in the title bar, or `Shift+Alt+F5` / `Alt+F5`.
+
+## Settings
+
+You can change these from the menu at the top right of the editor, or in Settings.
+
+| Setting | Description | Default |
+| --- | --- | --- |
+| `mitamama.previewStyle` | Color style: `default` (follows your theme) or `github` | `default` |
+| `mitamama.mermaidLook` | Look of mermaid diagrams: `classic`, `handDrawn` or `neo` | `classic` |
+| `mitamama.mermaidLayout` | Layout engine: `dagre` (curved edges) or `elk` (right-angled edges) | `dagre` |
+| `mitamama.mermaidCopyTheme` | Colors when copying a diagram as an image: `light`, `dark` or `editor` | `light` |
+| `mitamama.imageFolder` | Folder for pasted images, relative to the Markdown file | `img` |
+
+## License
+
+MIT
+

@@ -1,0 +1,44 @@
+/*
+ * コードブロック（通常のコード・mermaid・数式）のツールボタンの共通デザイン。
+ *
+ * ボタンはアイコンだけにする。Milkdown 標準の Copy / Edit ボタンの文字は素の
+ * テキストノードで要素を指定して消せないため、font-size を 0 にする
+ * （アイコンの大きさは Crepe が px で指定しているので変わらない）。
+ * 名前はツールチップで示す（codeBlockDom.ts）。
+ */
+#app .milkdown .milkdown-code-block .tools-button-group button {
+  font-size: 0;
+  gap: 0;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+/*
+ * 「開く・編集・画像コピー・コードコピー」の順に並べる（開くと画像コピーは mermaid のみ）。
+ * 編集とコードコピーは Milkdown の Vue コンポーネントが管理する要素なので、
+ * DOM は動かさず order で並べ替える。
+ */
+#app .milkdown .milkdown-code-block .open-mermaid-in-editor-button {
+  order: 1;
+}
+#app .milkdown .milkdown-code-block .preview-toggle-button {
+  order: 2;
+}
+#app .milkdown .milkdown-code-block .copy-mermaid-image-button {
+  order: 3;
+}
+#app .milkdown .milkdown-code-block .copy-button {
+  order: 4;
+}
+
+/* Crepe は DOM 上の最初と最後のボタンを丸めるので、並べ替えた後の両端に合わせ直す。 */
+#app .milkdown .milkdown-code-block .tools-button-group .open-mermaid-in-editor-button,
+#app .milkdown .milkdown-code-block .tools-button-group:not(:has(.open-mermaid-in-editor-button)) .preview-toggle-button,
+#app .milkdown .milkdown-code-block .tools-button-group:not(:has(.preview-toggle-button)) .copy-button {
+  border-top-left-radius: 100px;
+  border-bottom-left-radius: 100px;
+}
+#app .milkdown .milkdown-code-block .tools-button-group .copy-button {
+  border-top-right-radius: 100px;
+  border-bottom-right-radius: 100px;
+}

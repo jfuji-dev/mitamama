@@ -1,0 +1,193 @@
+/*
+ * 差分表示モード（src/webview/features/diffView.ts）のハイライト。
+ *
+ * 色は VSCode 標準の差分エディタと同じテーマ変数を使う（テーマに追従する）。
+ *  - 追加・変更されたブロック … 緑の背景（diffEditor.insertedLineBackground）
+ *  - 追加された文字           … 濃い緑（diffEditor.insertedTextBackground）
+ *  - 削除されたブロック       … 赤の背景（diffEditor.removedLineBackground）
+ *  - 削除された文字           … 濃い赤 + 取り消し線（diffEditor.removedTextBackground）
+ * 左端のバーはエディタのガター（行番号横の変更マーカー）と同じ色。
+ */
+body {
+  --wysiwyg-diff-inserted-line: var(--vscode-diffEditor-insertedLineBackground, rgba(155, 185, 85, 0.2));
+  --wysiwyg-diff-inserted-text: var(--vscode-diffEditor-insertedTextBackground, rgba(156, 204, 44, 0.4));
+  --wysiwyg-diff-removed-line: var(--vscode-diffEditor-removedLineBackground, rgba(255, 0, 0, 0.2));
+  --wysiwyg-diff-removed-text: var(--vscode-diffEditor-removedTextBackground, rgba(255, 0, 0, 0.4));
+  --wysiwyg-diff-inserted-bar: var(--vscode-editorGutter-addedBackground, #2ea043);
+  --wysiwyg-diff-removed-bar: var(--vscode-editorGutter-deletedBackground, #f85149);
+  --wysiwyg-diff-modified-bar: var(--vscode-editorGutter-modifiedBackground, #0078d4);
+  --wysiwyg-diff-overview-inserted: var(--vscode-diffEditorOverview-insertedForeground, rgba(155, 185, 85, 0.6));
+  --wysiwyg-diff-overview-removed: var(--vscode-diffEditorOverview-removedForeground, rgba(255, 0, 0, 0.6));
+  --wysiwyg-diff-overview-modified: var(--vscode-editorOverviewRuler-modifiedForeground, rgba(0, 122, 204, 0.6));
+}
+
+/* ---- ブロック ------------------------------------------------------------ */
+
+.milkdown .ProseMirror .wysiwyg-diff-inserted-block,
+.milkdown .ProseMirror .wysiwyg-diff-removed-block,
+.milkdown .ProseMirror .wysiwyg-diff-modified-block {
+  position: relative;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-inserted-block,
+.milkdown .ProseMirror tr.wysiwyg-diff-inserted-block > * {
+  background-color: var(--wysiwyg-diff-inserted-line);
+}
+
+/*
+ * 左端のバー。::before は Crepe のプレースホルダ（空段落の案内文）が使うので ::after にする。
+ * 本文の左には .ProseMirror の padding（48px）があるので、その中に描く。
+ */
+.milkdown .ProseMirror .wysiwyg-diff-inserted-block::after,
+.milkdown .ProseMirror .wysiwyg-diff-removed-block::after,
+.milkdown .ProseMirror .wysiwyg-diff-modified-block::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 3px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-inserted-block::after {
+  background-color: var(--wysiwyg-diff-inserted-bar);
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-modified-block::after {
+  background-color: var(--wysiwyg-diff-modified-bar);
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block::after {
+  background-color: var(--wysiwyg-diff-removed-bar);
+}
+
+/* 表の行はセル単位で背景を塗る（<tr> の ::after は表のレイアウトを崩す）。 */
+.milkdown .ProseMirror tr.wysiwyg-diff-inserted-block {
+  background-color: transparent;
+}
+
+.milkdown .ProseMirror tr.wysiwyg-diff-inserted-block::after {
+  content: none;
+}
+
+/*
+ * 削除されたブロック。ProseMirror の外で toDOM から組み立てた素の HTML なので、
+ * Crepe のノードビュー（コードブロック・リスト・表）の見た目は付かない。
+ * 最低限読めるように整える。
+ */
+.milkdown .ProseMirror .wysiwyg-diff-removed-block {
+  background-color: var(--wysiwyg-diff-removed-line);
+  margin: 4px 0;
+  padding: 4px 0;
+  user-select: text;
+  cursor: default;
+}
+
+/* 見出しなどの上下の余白で箱が間延びしないようにする。 */
+.milkdown .ProseMirror .wysiwyg-diff-removed-block > :first-child {
+  margin-top: 0;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block > :last-child {
+  margin-bottom: 0;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block pre {
+  margin: 4px 0;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  font-family: var(--crepe-font-code);
+  font-size: 0.9em;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block ul,
+.milkdown .ProseMirror .wysiwyg-diff-removed-block ol {
+  padding-left: 1.5em;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li {
+  list-style: none;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-label]::before {
+  content: attr(data-label);
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: -1.5em;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li > p {
+  display: inline;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block table {
+  border-collapse: collapse;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block th,
+.milkdown .ProseMirror .wysiwyg-diff-removed-block td {
+  border: 1px solid var(--crepe-color-outline);
+  padding: 4px 12px;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block img {
+  max-width: 100%;
+}
+
+/* ---- 文字 ---------------------------------------------------------------- */
+
+.milkdown .ProseMirror .wysiwyg-diff-inserted-text {
+  background-color: var(--wysiwyg-diff-inserted-text);
+  border-radius: 2px;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-text {
+  background-color: var(--wysiwyg-diff-removed-text);
+  text-decoration: line-through;
+  border-radius: 2px;
+}
+
+/* ---- 概要ルーラー -------------------------------------------------------- */
+
+.wysiwyg-diff-overview-ruler {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 900;
+  pointer-events: none;
+}
+
+body[data-diff] .wysiwyg-diff-overview-ruler {
+  display: block;
+}
+
+.wysiwyg-diff-overview-marker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* 1 行だけの変更でも見えるようにする下限。高さ自体は JS が % で与える。 */
+  min-height: 3px;
+}
+
+.wysiwyg-diff-overview-marker.is-inserted {
+  background-color: var(--wysiwyg-diff-overview-inserted);
+}
+
+.wysiwyg-diff-overview-marker.is-removed {
+  background-color: var(--wysiwyg-diff-overview-removed);
+}
+
+.wysiwyg-diff-overview-marker.is-modified {
+  background-color: var(--wysiwyg-diff-overview-modified);
+}
+
+@media print {
+  .wysiwyg-diff-overview-ruler {
+    display: none !important;
+  }
+}

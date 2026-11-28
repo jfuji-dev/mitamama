@@ -1,0 +1,313 @@
+/*
+ * Crepe の frame テーマが定義している CSS 変数を VSCode のテーマ変数に差し替える。
+ * VSCode が Webview に注入する --vscode-* はライト/ダークで中身が入れ替わるので、
+ * これだけでテーマ追従になる（frame-dark.css を読み込む必要はない）。
+ *
+ * 変数名は node_modules/@milkdown/crepe/src/theme/frame/style.css の定義に対応。
+ *
+ * これは "default" プレビュースタイルの実体。他のスタイル（GitHub など）は
+ * styles/ 配下に body[data-preview-style="..."] を起点とした CSS として追加し、
+ * ここより詳細度を上げて上書きする（main.ts の import 順序も参照）。
+ */
+.milkdown {
+  --crepe-color-background: var(--vscode-editor-background);
+  --crepe-color-on-background: var(--vscode-editor-foreground);
+  --crepe-color-surface: var(--vscode-editorWidget-background);
+  --crepe-color-surface-low: var(--vscode-editorWidget-background);
+  --crepe-color-on-surface: var(--vscode-editorWidget-foreground, var(--vscode-editor-foreground));
+  --crepe-color-on-surface-variant: var(--vscode-descriptionForeground);
+  --crepe-color-outline: var(--vscode-editorWidget-border, var(--vscode-panel-border));
+  --crepe-color-primary: var(--vscode-textLink-foreground);
+  --crepe-color-secondary: var(--vscode-editor-inactiveSelectionBackground);
+  --crepe-color-on-secondary: var(--vscode-editor-foreground);
+  --crepe-color-inverse: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background));
+  --crepe-color-on-inverse: var(--vscode-editorHoverWidget-foreground, var(--vscode-editor-foreground));
+  --crepe-color-inline-code: var(--vscode-textPreformat-foreground);
+  --crepe-color-error: var(--vscode-errorForeground);
+  --crepe-color-hover: var(--vscode-list-hoverBackground);
+  --crepe-color-selected: var(--vscode-editor-selectionBackground);
+  --crepe-color-inline-area: var(--vscode-editor-inactiveSelectionBackground);
+
+  /*
+   * mermaid の図・数式（KaTeX）のプレビューが「コードブロックの箱」の外に
+   * 出たときに使う文字色（styles/code-preview-block.css 参照）。
+   *
+   * .milkdown-code-block はこの少し下で --crepe-color-on-background を
+   * one-dark 固定 (#abb2bf) に上書きするが、KaTeX は currentColor で
+   * 文字色を決めるため、箱を外して背景を透明にした状態でその上書きが
+   * そのまま効くと、ライトモードで薄いグレーの文字が白背景に乗って
+   * 読めなくなる。ここで .milkdown-code-block の上書きが効く前の
+   * --crepe-color-on-background（プレビュースタイル・ライト/ダークに
+   * 追従する地の文の色）を別名で確保しておき、箱の外に出た描画結果は
+   * そちらを参照するようにする。
+   */
+  --crepe-color-preview-foreground: var(--crepe-color-on-background);
+
+  --crepe-font-default: var(--vscode-font-family);
+  --crepe-font-title: var(--vscode-font-family);
+  --crepe-font-code: var(--vscode-editor-font-family);
+
+  /*
+   * 文字サイズは VSCode 純正の Markdown WYSIWYG エディタ (.md-theme-vscode-default)
+   * の既定 14px に揃える。Crepe の frame テーマは 16px で、純正より一回り大きく見えていた。
+   * Crepe の UI (コードブロック・ツールバー等) もこの変数からの倍率で決まるので一括で縮む。
+   */
+  --crepe-base-font-size: 14px;
+}
+
+/*
+ * 本文の行間・見出しサイズも純正に合わせる。Crepe の reset.css は
+ * 段落 line-height:1.5、見出しは h1 2.625em〜h6 1.125em と大きめ。
+ * 純正は line-height:1.572、見出しは h1 1.75em / h2 1.4em / h3 1.2em /
+ * h4 1em / h5 .875em / h6 .85em（line-height:1.25）。
+ * GitHub スタイルは styles/github.css 側で見出しサイズをさらに上書きする。
+ * そちらより詳細度を上げないよう #app は付けない（Crepe の reset.css と同じ
+ * 詳細度で、import 順が後なのでこちらが勝つ）。
+ */
+.milkdown .ProseMirror p {
+  line-height: 1.572;
+}
+
+.milkdown .ProseMirror h1,
+.milkdown .ProseMirror h2,
+.milkdown .ProseMirror h3,
+.milkdown .ProseMirror h4,
+.milkdown .ProseMirror h5,
+.milkdown .ProseMirror h6 {
+  line-height: 1.25;
+}
+
+.milkdown .ProseMirror h1 {
+  font-size: 1.75em;
+}
+.milkdown .ProseMirror h2 {
+  font-size: 1.4em;
+}
+.milkdown .ProseMirror h3 {
+  font-size: 1.2em;
+}
+.milkdown .ProseMirror h4 {
+  font-size: 1em;
+}
+.milkdown .ProseMirror h5 {
+  font-size: 0.875em;
+}
+.milkdown .ProseMirror h6 {
+  font-size: 0.85em;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+}
+
+#app {
+  height: 100%;
+}
+
+/*
+ * エディタ領域をタブいっぱいに広げる。
+ *
+ * 本文の上限幅・余白は VSCode 純正の Markdown WYSIWYG エディタに揃える。
+ * 純正（markdown-language-features の markdown-editor-out）は
+ * .md-editor-content に JS から maxWidth:900px（limitedWidth の既定値）を与え、
+ * CSS で margin-inline:auto / padding-inline:48px / padding-top:24px を持つ。
+ * box-sizing は content-box なので「本文 900px + 左右 48px」が上限になる。
+ * ここは border-box なので、余白分を足した値を max-width にしている。
+ * （以前は max-width:52rem・左右 2rem で本文が最大 768px しかなく、
+ *   純正より狭く見えていた）
+ *
+ * height ではなく min-height にしているのがポイント: 直下の .ProseMirror は
+ * min-height:100% に加えて padding-bottom:40vh を持つため、コンテンツが
+ * 1画面に収まらない文書では .ProseMirror の実際の高さが 100% を超える。
+ * ここが height:100% (固定) だと、はみ出た分は .milkdown の外側として
+ * 描画され、その背景は .milkdown の --crepe-color-background ではなく
+ * body の背景色になってしまう（プレビュースタイルごとに背景色が違うと、
+ * スクロール後半で背景色が変わって見えるバグになる）。min-height にして
+ * 子要素と一緒に伸びるようにすることで、常に .milkdown の背景で覆われる。
+ */
+#app .milkdown {
+  min-height: 100%;
+  padding: 0;
+}
+
+#app .milkdown .ProseMirror {
+  box-sizing: border-box;
+  max-width: calc(900px + 48px * 2);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 24px 48px 40vh;
+  /*
+   * caret-color を明示しないと本文色 (currentColor) がそのままカーソル色になり、
+   * テーブルの縞模様背景 (--crepe-color-surface) と近い色になって見づらい。
+   * VSCode のエディタカーソル色に合わせる。
+   */
+  caret-color: var(--vscode-editorCursor-foreground, var(--crepe-color-primary));
+}
+
+/* 画像がタブ幅を超えて横スクロールを起こさないように */
+#app .milkdown img {
+  max-width: 100%;
+  height: auto;
+}
+
+/*
+ * 脚注 (footnote_definition, dl[data-type="footnote_definition"]) は
+ * Markdown 上どこに書かれていても構文的にはその場でパースされるが、
+ * GitHub 等の慣習に合わせて見た目は常に文書の一番下にまとめて表示する。
+ *
+ * ProseMirror のドキュメント構造・保存される Markdown 上の位置は変えず
+ * (ノードの実際の並びを変えると undo 履歴やカーソル位置の対応、
+ * Markdown への書き戻し位置まで変わってしまう)、flex の order だけで
+ * 視覚的な並び順を変える。脚注同士は order の値が同じになるため、
+ * flex 仕様上 元のドキュメント順のまま並ぶ（脚注1 → 脚注2 の順は保たれる）。
+ */
+#app .milkdown .ProseMirror {
+  display: flex;
+  flex-direction: column;
+}
+
+#app .milkdown .ProseMirror > dl[data-type="footnote_definition"] {
+  order: 1;
+}
+
+/*
+ * 脚注本体を通常の本文と区別する区切り線・フォントサイズ。
+ * dt (番号) と dd (本文) を横並びにする程度で、dd 内部 (段落など) の
+ * ブロック構造には手を加えない (複数段落の脚注でも改行が保たれる)。
+ */
+#app .milkdown .ProseMirror dl[data-type="footnote_definition"] {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--crepe-color-outline);
+  font-size: 0.875em;
+  color: var(--crepe-color-on-surface-variant);
+}
+
+#app .milkdown .ProseMirror dl[data-type="footnote_definition"] dt {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+#app .milkdown .ProseMirror dl[data-type="footnote_definition"] dd {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 脚注参照 (本文中の上付き番号) と脚注本体の相互リンク。 */
+#app .milkdown .ProseMirror sup[data-type="footnote_reference"] a,
+#app .milkdown .ProseMirror dl[data-type="footnote_definition"] a {
+  color: var(--crepe-color-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#app .milkdown .ProseMirror sup[data-type="footnote_reference"] a:hover,
+#app .milkdown .ProseMirror dl[data-type="footnote_definition"] a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * コードブロックだけはライト/ダークを問わず常にダークにする。
+ * これは "GitHub" などの他プレビュースタイルを選んでいても変わらない
+ * （全スタイル共通で one-dark 据え置き）。
+ *
+ * Crepe は CodeMirror のテーマに one-dark を既定で渡していて（crepe の
+ * default-config/index.ts）、トークン色（紫・青・緑）は VSCode の
+ * --vscode-* からは取得できない。one-dark の前景色 #abb2bf をそのまま
+ * ライトテーマの明るい背景に乗せると読めなくなるので、ブロック内の
+ * crepe 変数を one-dark 側の配色に差し替えて内部だけ配色を揃える。
+ * （.cm-editor / .cm-gutters / .cm-panel / 言語ピッカーはいずれも
+ *   これらの変数を参照しているので、変数の上書きだけで一括で効く）
+ *
+ * GitHub スタイルに合わせて CodeMirror 自体のシンタックスハイライト配色を
+ * 差し替えることも検討したが、Crepe は CodeMirror の theme Extension を
+ * 動的に再設定する API を露出しておらず、対応させるにはエディタごと
+ * 再生成する規模の変更が必要になるため見送っている。
+ *
+ * ここで crepe 変数を「全部」上書きしているのが重要: 以前は実際に使う
+ * 変数だけ（surface 系・outline・hover・selected）を上書きしていたが、
+ * 言語選択ドロップダウン（.language-list-item 等）はここで上書きして
+ * いない --crepe-color-on-background を暗黙に継承してテキスト色にしている。
+ * GitHub スタイル（ライトモード）ではこの変数が濃い文字色 (#1f2328) に
+ * なるため、one-dark の暗い背景の上に暗い文字が乗って読めなくなっていた。
+ * .milkdown-code-block 配下は常に one-dark 一色で完結させたいので、
+ * frame テーマが持つ crepe 変数を全種類ここで one-dark 値に固定する。
+ */
+#app .milkdown .milkdown-code-block {
+  --crepe-color-background: #282c34;
+  --crepe-color-on-background: #abb2bf;
+  --crepe-color-surface: #282c34;
+  --crepe-color-surface-low: #21252b;
+  --crepe-color-on-surface: #abb2bf;
+  --crepe-color-on-surface-variant: #828997;
+  --crepe-color-outline: #3e4451;
+  --crepe-color-primary: #61afef;
+  --crepe-color-secondary: #3e4451;
+  --crepe-color-on-secondary: #abb2bf;
+  --crepe-color-inverse: #21252b;
+  --crepe-color-on-inverse: #abb2bf;
+  --crepe-color-inline-code: #e06c75;
+  --crepe-color-error: #e06c75;
+  --crepe-color-hover: #2c313a;
+  --crepe-color-selected: #3e4451;
+  --crepe-color-inline-area: #3e4451;
+
+  color: var(--crepe-color-on-background);
+  border-radius: 6px;
+}
+
+/*
+ * Mermaid の構文エラー表示。mermaid 本体の描画（図）はプレビュースタイルの
+ * 明暗（--crepe-color-background 等）に追従するが、エラー時のこの表示は
+ * one-dark 系の固定色のままにしている。彩度の高い赤 (#e06c75) は明暗どちらの
+ * 背景でも十分なコントラストを保てるため、背景色ごとに変数を追いかける
+ * 複雑さを避けている。
+ */
+.mermaid-preview-error {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  white-space: pre-wrap;
+  font-family: var(--crepe-font-code);
+  font-size: calc(var(--crepe-base-font-size, 16px) * 0.8125);
+  color: #e06c75;
+}
+
+/*
+ * mermaid の描画待ちの間に出すローディング表示。エラー表示（上記）と見た目を
+ * はっきり分け、構文エラーと誤認されないようにする。
+ */
+.mermaid-preview-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-family: var(--crepe-font-code);
+  font-size: calc(var(--crepe-base-font-size, 16px) * 0.8125);
+  color: var(--crepe-color-on-background);
+  opacity: 0.6;
+}
+
+.mermaid-preview-loading::before {
+  content: "";
+  width: 0.9em;
+  height: 0.9em;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: mermaid-preview-loading-spin 0.8s linear infinite;
+}
+
+@keyframes mermaid-preview-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
