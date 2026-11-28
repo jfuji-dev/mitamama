@@ -1,6 +1,6 @@
 ---
 name: smoke-test
-description: Mitamama を Extension Development Host（設定まっさらの別プロファイルの VS Code）で実際に起動し、Playwright で操作して基本機能が壊れていないかを確かめるスモークテスト。.md を WYSIWYG で開く・各記法の描画・開いただけで dirty にならない・編集と保存・ツールバー・外部変更の反映・mermaid / 数式ブロックへの入力・mermaid の別タブ表示・Webview のコンソールエラーを一括でチェックする。「動作確認して」「実機で確認して」「拡張機能ホストで動くか見て」「リリース前にひととおり確認」「依存を上げたけど壊れていない？」「この修正で他が壊れていないか」など、単体テストでは分からない実際の動作の確認が必要な場面では、スキル名を言われなくても使う。Webview・Milkdown/Crepe・mermaid まわりを変更した後や、npm 依存を更新した後の確認にも使う。
+description: Mitamama を Extension Development Host（設定まっさらの別プロファイルの VS Code）で実際に起動し、Playwright で操作して基本機能が壊れていないかを確かめるスモークテスト。.md を WYSIWYG で開く・各記法の描画・開いただけで dirty にならない・編集と保存・ツールバー・外部変更の反映・mermaid / 数式ブロックへの入力・mermaid の別タブ表示・狭い幅でのブロックハンドル・Webview のコンソールエラーを一括でチェックする。「動作確認して」「実機で確認して」「拡張機能ホストで動くか見て」「リリース前にひととおり確認」「依存を上げたけど壊れていない？」「この修正で他が壊れていないか」など、単体テストでは分からない実際の動作の確認が必要な場面では、スキル名を言われなくても使う。Webview・Milkdown/Crepe・mermaid まわりを変更した後や、npm 依存を更新した後の確認にも使う。
 ---
 
 # Extension Development Host でのスモークテスト
@@ -61,6 +61,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `export-html` | 文書の末尾までスクロールして 6 秒待ち、Crepe が画面外のコードブロックの描画を捨てた状態で「Mitamama: Export as HTML...」を実行する。書き出した HTML を Playwright のブラウザ（Windows では Edge）で開き、見出し・画像に加えて、`demo.md` の mermaid と数式ブロックが（画面外のものも）すべて描画済みで出ており、既定の配色（`mitamama.html.colorMode` = light）で背景が白く、編集用の UI・属性・スクリプト・Webview 専用 URL が無いことを確かめる。結果フォルダに `export-html.html` / `.png` と、印刷で作った `export-html.pdf` を残す |
 | `export-pdf` | `export-html` と同じ状態から「Mitamama: Export as PDF...」を実行し、PC の Edge / Chrome で PDF ができること（`%PDF-`、2 ページ以上、A4、見出しのしおり `/Outlines`）を確かめる。結果フォルダに `export-pdf.pdf` を残す |
 | `page-break` | 改ページの目印が出て、スラッシュメニューからも挿入でき、`<div style="break-before: page;"></div>` として保存される。書き出した PDF がその位置で 3 ページに分かれる。結果フォルダに `page-break.png` / `.pdf` を残す |
+| `block-handle-narrow` | ウィンドウ幅を何段階か変えても、ブロックハンドルの「＋」が Webview の左端からはみ出さず、クリックできる（Issue #14 の回帰確認） |
 | `no-webview-errors` | ここまでの操作で Webview のコンソールにエラーが出ていない（最後に流す） |
 
 対象外: 差分表示（ソース管理の Git が要る）、画像の貼り付け・ドロップ、画像としてコピー（クリップボード）、

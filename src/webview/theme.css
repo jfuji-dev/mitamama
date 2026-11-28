@@ -140,7 +140,21 @@ body {
   max-width: calc(900px + 48px * 2);
   min-height: 100%;
   margin: 0 auto;
-  padding: 24px 48px 40vh;
+  /*
+   * 左右の余白は基本 48px（純正と同じ）だが、幅が狭いときだけ最大 88px まで広げる。
+   *
+   * Crepe のブロックハンドル（「＋」とドラッグの 2 ボタン、32px×2 + gap 2px = 66px）は
+   * ブロックの左外側に offset 16px で置かれるので、本文の左に約 82px の空きが要る。
+   * 広い幅では margin:auto の余白で足りるが、Webview の幅が上限（996px）+ α を
+   * 下回ると左の空きが 48px しかなくなり、「＋」が画面外に出て押せなかった（#14）。
+   *
+   * 左の空き = margin + padding = (100% - 996px) / 2 + padding（margin は 0 未満にならない）
+   * なので、padding = 88px - (100% - 996px) / 2 を 48〜88px に収めれば、
+   * どの幅でも空きが 88px（ハンドル 82px + ゆとり 6px）以上になる。
+   * padding の % は包含ブロック（.milkdown）の幅基準なので、スクロールバーの分もずれない。
+   * 幅が 1076px 以上なら従来どおり 48px のまま。
+   */
+  padding: 24px clamp(48px, calc(88px - (100% - 996px) / 2), 88px) 40vh;
   /*
    * caret-color を明示しないと本文色 (currentColor) がそのままカーソル色になり、
    * テーブルの縞模様背景 (--crepe-color-surface) と近い色になって見づらい。
