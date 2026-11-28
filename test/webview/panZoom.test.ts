@@ -49,7 +49,9 @@ describe("初期表示", () => {
     expect(state.scale).toBeCloseTo(scale);
     expect(state.translateX).toBeCloseTo((400 - 800 * scale) / 2);
     expect(state.translateY).toBeCloseTo((300 - 600 * scale) / 2);
-    expect(content.style.transform).toContain(`scale(${state.scale})`);
+    // style に書き戻した値は DOM 側で丸められることがある（jsdom 31 は 6 桁）ので数値で比べる。
+    const appliedScale = Number(/scale\(([^)]+)\)/.exec(content.style.transform)?.[1]);
+    expect(appliedScale).toBeCloseTo(state.scale, 5);
   });
 
   it("パネルより小さい図は拡大せず等倍で中央に置く", () => {

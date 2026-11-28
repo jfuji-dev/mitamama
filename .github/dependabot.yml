@@ -7,6 +7,15 @@ updates:
     groups:
       npm-dependencies:
         patterns: ["*"]
+    ignore:
+      # 型定義は対応する実行環境に合わせて手で上げる。
+      # @types/vscode は package.json の engines.vscode と同じバージョンに揃える
+      # （新しいと vsce package が失敗し、古い VS Code にない API も使えてしまう）。
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # @types/node は VS Code に同梱の Node のメジャーバージョンに合わせる。
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
