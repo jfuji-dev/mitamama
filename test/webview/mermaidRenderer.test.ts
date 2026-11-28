@@ -63,6 +63,11 @@ describe("configureMermaidLook", () => {
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ htmlLabels: true }));
   });
 
+  it("構文エラー時に一時要素を body に残さないよう suppressErrorRendering: true を使う", () => {
+    configureMermaidLook("classic", "dagre");
+    expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ suppressErrorRendering: true }));
+  });
+
   it.each(["classic", "handDrawn", "neo"] as const)("look %s をそのまま mermaid へ渡す", (look) => {
     configureMermaidLook(look, "dagre");
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ look }));
@@ -193,8 +198,8 @@ describe("renderMermaidForCopy", () => {
     await renderMermaidForCopy("graph TD; A-->B");
 
     const calls = vi.mocked(mermaid.initialize).mock.calls.map(([options]) => options);
-    expect(calls.at(-2)).toEqual(expect.objectContaining({ htmlLabels: false }));
-    expect(calls.at(-1)).toEqual(expect.objectContaining({ htmlLabels: true }));
+    expect(calls.at(-2)).toEqual(expect.objectContaining({ htmlLabels: false, suppressErrorRendering: true }));
+    expect(calls.at(-1)).toEqual(expect.objectContaining({ htmlLabels: true, suppressErrorRendering: true }));
   });
 
   it("明示的な width/height(px) を持つ SVG を返す（実寸そのまま）", async () => {

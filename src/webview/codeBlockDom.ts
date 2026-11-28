@@ -39,6 +39,42 @@ export function markPreviewOnlyCodeBlock(block: HTMLElement, language: string): 
 }
 
 /**
+ * 常時プレビュー表示のコードブロックで、入力中にソース編集面が隠れて
+ * 書けなくなるのを防ぐ。コードブロックのプレビューを描画する直前（Crepe の
+ * renderPreview を外側から包んだ関数の中、editor.ts 参照）に呼ぶ。
+ *
+ * Crepe は previewOnlyByDefault のとき、プレビューが空（null）から何か
+ * （ローディング表示・図・エラー表示）に変わった時点で .codemirror-host を
+ * hidden にする。中身が空のブロックは null を返すのでソースが見えているが、
+ * そこに 1 文字打つとプレビューが入り、入力中のエディタが隠れてフォーカスも
+ * 外れる。書きかけの 1 文字目はたいてい構文エラーなので、エラー表示だけが
+ * 残って続きを書けなくなっていた（#8）。
+ *
+ * そこで、フォーカスがソース編集面にある（＝いま入力している）ブロックが
+ * 隠されたら、Crepe 標準の切り替えボタンでソース表示に戻し、フォーカスを返す。
+ * 「読んでいるだけのときは図だけ見せる」既定の見た目は変えない。
+ */
+export function keepFocusedSourceEditorOpen(): void {
+  const active = document.activeElement;
+  const block = active?.closest<HTMLElement>(".milkdown-code-block.is-code-preview-block");
+  const host = block?.querySelector<HTMLElement>(".codemirror-host");
+  if (!block || !host?.contains(active) || host.classList.contains("hidden")) {
+    return;
+  }
+  // Crepe（Vue）がプレビューを反映して .codemirror-host を隠すのは、この呼び出しの後。
+  requestAnimationFrame(() => {
+    if (!host.classList.contains("hidden")) {
+      return;
+    }
+    block.querySelector<HTMLElement>(".preview-toggle-button")?.click();
+    // ソース表示に戻るのも Vue の再描画の後なので、フォーカスはさらに次のフレームで返す。
+    requestAnimationFrame(() => {
+      block.querySelector<HTMLElement>(".cm-content")?.focus();
+    });
+  });
+}
+
+/**
  * Milkdown 標準のツールボタンにツールチップを付ける。ボタンの文字は CSS で隠している
  * （styles/code-block-tools.css）。
  */
