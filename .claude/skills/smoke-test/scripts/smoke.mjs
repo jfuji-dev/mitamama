@@ -1,0 +1,423 @@
+// Extension Development Host で Mitamama の基本機能が動くかを確かめるスモークテスト。
+//
+// 使い方: node smoke.mjs [--only a,b] [--out <dir>] [--no-build] [--keep-open]
+//   --only       指定したチェックだけ流す（名前はカンマ区切り。--list で一覧）
+//   --list       チェック名の一覧を出して終わる
+//   --out        結果の出力先（既定: OS の一時フォルダ配下に新規作成）。report.json と
+//                失敗したチェックのスクリーンショット（fail-<name>.png）を書く
+//   --no-build   事前の `npm run build` を省く（dist/ が最新だと分かっているとき）
+//   --keep-open  終わっても VS Code を閉じない（失敗時に画面を見たいとき。Ctrl+C で終了）
+//
+// ユーザーが普段使っている VS Code には触れない。設定まっさらの VS Code を
+// 別プロファイルで起動し、Playwright（_electron）で操作する。
+// 終了コード: 全チェック成功なら 0、失敗があれば 1、起動できなければ 2。
+import { _electron } from 'playwright';
+import { execSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(name);
+const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const REPO = path.resolve(HERE, '../../../..');
+const VSCODE = process.env.VSCODE_PATH ?? '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+const out = path.resolve(opt('--out', fs.mkdtempSync(path.join(os.tmpdir(), 'mitamama-smoke-out-'))));
+fs.mkdirSync(out, { recursive: true });
+
+// ---------------------------------------------------------------------------
+// チェックの定義。上から順に流す（後のチェックは前の状態に依存しないようにしてある）。
+// ---------------------------------------------------------------------------
+const checks = [];
+const check = (name, title, fn) => checks.push({ name, title, fn });
+
+// --- 作業用ワークスペース ---------------------------------------------------
+// VS Code の IPC ソケットのパスは 103 文字までなので、user-data-dir は短い場所に置く。
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'mms-'));
+const userData = path.join(work, 'ud');
+const ws = path.join(work, 'ws');
+fs.mkdirSync(path.join(userData, 'User'), { recursive: true });
+fs.cpSync(path.join(REPO, 'sample'), ws, { recursive: true });   // demo.md と img/
+const EDIT_SRC = [
+  '---',
+  'title: smoke',
+  '---',
+  '',
+  '# Edit target',
+  '',
+  'First paragraph.',
+  '',
+  'Make this word bold here.',
+  '',
+  '- item one',
+  '- item two',
+  '',
+  '| a | b |',
+  '| - | - |',
+  '| 1 | 2 |',
+  '',
+].join('\n');
+fs.writeFileSync(path.join(ws, 'edit.md'), EDIT_SRC);
+fs.writeFileSync(path.join(ws, 'new.md'), '# New\n');
+const file = (name) => path.join(ws, name);
+const read = (name) => fs.readFileSync(file(name), 'utf8');
+
+fs.writeFileSync(path.join(userData, 'User', 'settings.json'), JSON.stringify({
+  'workbench.startupEditor': 'none',
+  'workbench.tips.enabled': false,
+  'workbench.editor.enablePreview': false,
+  'workbench.editorAssociations': { '*.md': 'mitamama.editor' },
+  'chat.disableAIFeatures': true,
+  'security.workspace.trust.enabled': false,
+  'telemetry.telemetryLevel': 'off',
+  'update.mode': 'none',
+  'extensions.ignoreRecommendations': true,
+  'git.enabled': false,
+  // 保存は明示的に行い、保存内容を検証する
+  'files.autoSave': 'off',
+}, null, 1));
+
+// --- 操作ヘルパ ---------------------------------------------------------------
+let app, page;
+const wait = (ms) => page.waitForTimeout(ms);
+const key = async (k, ms = 200) => { await page.keyboard.press(k); await wait(ms); };
+
+/** 条件が満たされるまで待つ。満たされなければ最後の値を添えて失敗させる。 */
+async function until(desc, fn, timeout = 10000) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    try { last = await fn(); if (last) return last; } catch (e) { last = e.message; }
+    await wait(200);
+  }
+  throw new Error(`${desc}（待ち時間切れ。最後の値: ${JSON.stringify(last)}）`);
+}
+
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+/**
+ * コマンドパレットでコマンドを実行する。あいまい検索の先頭行は別のコマンド
+ * （例: "File: Save" → "File: Compare Active File with Saved"）になることがあるので、
+ * 表示名が完全に一致する行を選んでクリックする。
+ */
+async function runCommand(title) {
+  await page.locator('.part.titlebar').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await key('F1', 400);
+  await page.keyboard.type(title, { delay: 10 });
+  await wait(500);
+  const rows = page.locator('.quick-input-widget .monaco-list-row');
+  const n = await rows.count();
+  for (let i = 0; i < n; i++) {
+    const label = (await rows.nth(i).locator('.label-name').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    if (label === title) {
+      await rows.nth(i).click();
+      await wait(600);
+      return;
+    }
+  }
+  await key('Escape');
+  throw new Error(`コマンドパレットに "${title}" が見つからない`);
+}
+
+/** すべてのエディタを閉じてから、Quick Open でファイルを開き、WYSIWYG のフレームを返す。 */
+async function openDoc(name) {
+  await runCommand('View: Close All Editors');
+  await page.locator('.part.titlebar').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await key('Meta+p', 400);
+  await page.keyboard.type(name, { delay: 10 });
+  await wait(400);
+  await key('Enter', 500);
+  // WYSIWYG エディタは入れ子の iframe の中。.ProseMirror を持つフレームを探す。
+  return await until(`${name} の WYSIWYG エディタが開く`, async () => {
+    for (const f of page.frames()) {
+      if (f.isDetached()) continue;
+      if (await f.locator('.ProseMirror h1').count().catch(() => 0)) return f;
+    }
+    return undefined;
+  }, 20000);
+}
+
+const activeTabDirty = () => page.locator('.tab.active.dirty').count().then((n) => n > 0);
+
+async function save() {
+  await runCommand('File: Save');
+  await until('保存されてタブの未保存マークが消える', async () => !(await activeTabDirty()), 5000);
+}
+
+/** フレーム内の body 直下に mermaid の一時要素が残っていないか。 */
+const leftoverMermaidTemp = (frame) =>
+  frame.evaluate(() => [...document.body.children].filter((e) => /^d?mermaid-/.test(e.id)).length);
+
+/** 1 文字ずつ打つ。書きかけの状態でのプレビュー描画を必ず挟むため、文字ごとに少し待つ。 */
+async function typeSlowly(text, ms = 250) {
+  for (const ch of text) { await page.keyboard.type(ch); await wait(ms); }
+}
+
+/** 段落の末尾にキャレットを置く。 */
+async function caretAtEnd(locator) {
+  await locator.click();
+  await key('End', 100);
+}
+
+// --- チェック -------------------------------------------------------------------
+const webviewErrors = [];
+
+check('open-wysiwyg', '.md を WYSIWYG エディタで開ける', async () => {
+  const f = await openDoc('demo.md');
+  const h1 = await f.locator('.ProseMirror h1').first().innerText();
+  assert(h1.includes('デモ文書'), `h1 が想定と違う: ${h1}`);
+});
+
+check('render-basics', 'demo.md の各記法が描画される', async () => {
+  const f = await openDoc('demo.md');
+  const pm = f.locator('.ProseMirror');
+  const expect = {
+    'h2 見出し': ['h2', 5],
+    '箇条書き': ['ul li', 1],
+    '番号付きリスト': ['ol li', 1],
+    'テーブル': ['table', 1],
+    '引用': ['blockquote', 1],
+    '水平線': ['hr', 1],
+    'リンク': ['a[href]', 1],
+    '太字': ['strong', 1],
+    'フロントマター': ['.frontmatter', 1],
+    '数式（KaTeX）': ['.katex', 1],
+    '通常のコードブロック': ['.milkdown-code-block:not(.is-code-preview-block)', 1],
+  };
+  const missing = [];
+  for (const [label, [sel, min]] of Object.entries(expect)) {
+    const n = await pm.locator(sel).count();
+    if (n < min) missing.push(`${label}（${sel}: ${n} 個）`);
+  }
+  assert(missing.length === 0, `描画されていない要素: ${missing.join(', ')}`);
+
+  // 画像は実際に読み込めているか（Webview のリソースパス解決の確認）
+  await until('画像が読み込まれる', () =>
+    pm.locator('img').first().evaluate((img) => img.complete && img.naturalWidth > 0), 10000);
+
+  // mermaid ブロックがすべて SVG になり、エラー表示が無いか。Crepe はコードブロックを
+  // 画面に入ってから描画するので、ブロックを順にスクロールして描画させる。
+  const blocks = (read('demo.md').match(/^```mermaid$/gm) ?? []).length;
+  assert(blocks > 0, 'demo.md に mermaid ブロックが無い');
+  const codeBlocks = pm.locator('.milkdown-code-block');
+  for (let i = 0; i < await codeBlocks.count(); i++) {
+    await codeBlocks.nth(i).scrollIntoViewIfNeeded();
+    await wait(150);
+  }
+  await until(`mermaid ブロック ${blocks} 個すべてが SVG になる`, async () => {
+    const svgs = await f.locator('.milkdown-code-block .preview-panel .preview svg[id^="mermaid-preview-"]').count();
+    return svgs >= blocks;
+  }, 30000);
+  const errors = await f.locator('.mermaid-preview-error').allInnerTexts();
+  assert(errors.length === 0, `mermaid のエラー表示: ${errors.join(' / ').slice(0, 300)}`);
+  assert((await leftoverMermaidTemp(f)) === 0, 'mermaid の一時要素が body に残っている');
+});
+
+check('no-dirty-on-open', '開いただけでは未保存（dirty）にならない', async () => {
+  const before = read('demo.md');
+  await openDoc('demo.md');
+  await wait(2000);   // markdownUpdated のデバウンス（200ms）と mermaid の描画を待つ
+  assert(!(await activeTabDirty()), '開いただけでタブが未保存（●）になった');
+  assert(read('demo.md') === before, '開いただけでファイルの中身が変わった');
+});
+
+check('edit-and-save', '入力・段落内改行（Shift+Enter）を保存できる', async () => {
+  const f = await openDoc('edit.md');
+  await caretAtEnd(f.locator('.ProseMirror p', { hasText: 'First paragraph.' }));
+  await page.keyboard.insertText(' 追記テスト');
+  await key('Shift+Enter');
+  await page.keyboard.insertText('改行後');
+  await until('編集でタブが未保存になる', activeTabDirty, 5000);
+  await save();
+  const text = read('edit.md');
+  assert(text.includes('First paragraph. 追記テスト\\\n改行後'),
+    `保存内容に追記・段落内改行（行末の \\）が無い:\n${text}`);
+  assert(text.startsWith('---\ntitle: smoke\n---\n'), `フロントマターが崩れた:\n${text}`);
+  assert(/\|\s*a\s*\|\s*b\s*\|/.test(text) && text.includes('item two'), `他のブロックが崩れた:\n${text}`);
+});
+
+check('toolbar-bold', '選択ツールバーの太字ボタンが効く', async () => {
+  const f = await openDoc('edit.md');
+  const para = f.locator('.ProseMirror p', { hasText: 'Make this word bold here.' });
+  await para.locator('text=bold').first().dblclick().catch(async () => {
+    // テキストノードを直接ダブルクリックできない場合は、段落の中央付近を狙う
+    await para.dblclick();
+  });
+  // ダブルクリックで単語が選ばれていなければ、キーボードで選び直す
+  const selected = await f.evaluate(() => String(getSelection()));
+  if (selected.trim() !== 'bold') {
+    await caretAtEnd(para);
+    await key('ArrowLeft'); for (let i = 0; i < ' here.'.length - 1; i++) await key('ArrowLeft', 20);
+    for (let i = 0; i < 'bold'.length; i++) await key('Shift+ArrowLeft', 20);
+  }
+  const button = f.locator('.milkdown-toolbar [data-toolbar-item="bold"]');
+  await until('選択ツールバーが出る', () => button.isVisible(), 5000);
+  await button.click();
+  await save();
+  const text = read('edit.md');
+  assert(text.includes('Make this word **bold** here.'), `太字が保存されていない:\n${text}`);
+});
+
+check('external-change', 'ディスク上の変更がエディタに反映される', async () => {
+  const f = await openDoc('edit.md');
+  fs.writeFileSync(file('edit.md'), read('edit.md') + '\nExternal change line.\n');
+  await until('外部で追記した段落が表示される', () =>
+    f.locator('.ProseMirror p', { hasText: 'External change line.' }).count(), 10000);
+});
+
+/** 見出しの下に、入力ルールで新しいコードブロックを作る（```mermaid / $$）。 */
+async function newBlockBelowHeading(f, trigger) {
+  await caretAtEnd(f.locator('.ProseMirror h1').first());
+  await key('Enter');
+  await page.keyboard.type(trigger, { delay: 40 });
+  await wait(600);
+  const block = f.locator('.milkdown-code-block').last();
+  await until('新しいコードブロックができる', () => block.locator('.cm-content').count(), 5000);
+  await block.locator('.cm-content').click();
+  return block;
+}
+
+/** 入力中のコードブロックの状態（ソースが隠れていないか・フォーカス・中身）。 */
+const blockState = (block) => block.evaluate((b) => ({
+  hostHidden: b.querySelector('.codemirror-host')?.classList.contains('hidden') ?? true,
+  focused: b.contains(document.activeElement),
+  text: b.querySelector('.cm-content')?.innerText ?? '',
+}));
+
+check('mermaid-typing', '新しい mermaid ブロックに 1 文字ずつ書き進められる（#8）', async () => {
+  fs.writeFileSync(file('new.md'), '# New\n');
+  const f = await openDoc('new.md');
+  const block = await newBlockBelowHeading(f, '```mermaid ');
+  await typeSlowly('flowchart LR');
+  let s = await blockState(block);
+  assert(!s.hostHidden && s.focused, `入力途中でソースが隠れた/フォーカスが外れた: ${JSON.stringify(s)}`);
+  await page.keyboard.insertText('\n  A --> B');
+  await until('図が SVG で描画される', () => block.locator('.preview svg').count(), 10000);
+  s = await blockState(block);
+  assert(s.text.replace(/\s+/g, ' ').trim() === 'flowchart LR A --> B', `入力した文字列が崩れた: ${JSON.stringify(s.text)}`);
+  assert((await leftoverMermaidTemp(f)) === 0, '構文エラーの描画で mermaid の一時要素が body に残った');
+  await save();
+  assert(read('new.md').includes('```mermaid\nflowchart LR\n  A --> B\n```'), `保存内容:\n${read('new.md')}`);
+});
+
+check('latex-typing', '新しい数式ブロックに 1 文字ずつ書き進められる', async () => {
+  fs.writeFileSync(file('new.md'), '# New\n');
+  const f = await openDoc('new.md');
+  const block = await newBlockBelowHeading(f, '$$ ');
+  await typeSlowly('x^2 + y');
+  const s = await blockState(block);
+  assert(!s.hostHidden && s.focused, `入力途中でソースが隠れた/フォーカスが外れた: ${JSON.stringify(s)}`);
+  assert(s.text.trim() === 'x^2 + y', `入力した文字列が崩れた: ${JSON.stringify(s.text)}`);
+  await until('数式が KaTeX で描画される', () => block.locator('.preview .katex').count(), 5000);
+  await save();
+  assert(read('new.md').includes('$$\nx^2 + y\n$$'), `保存内容:\n${read('new.md')}`);
+});
+
+check('mermaid-open-in-tab', 'mermaid の図を別タブで開ける', async () => {
+  const f = await openDoc('demo.md');
+  const mermaidTitle = f.locator('.ProseMirror h2', { hasText: 'mermaidの確認用' }).first();
+  await mermaidTitle.scrollIntoViewIfNeeded();
+  const block = f.locator('.milkdown-code-block', { has: f.locator('.preview svg') }).first();
+  await until('mermaid が描画される', () => block.count(), 30000);
+  await block.scrollIntoViewIfNeeded();
+  await block.hover();
+  const tabsBefore = await page.locator('.tabs-container .tab').count();
+  await block.locator('.open-mermaid-in-editor-button').click();
+  await until('タブが増える', async () => (await page.locator('.tabs-container .tab').count()) > tabsBefore, 5000);
+  await until('別タブの Webview に図が描画される', async () => {
+    for (const fr of page.frames()) {
+      if (fr.isDetached() || fr === f) continue;
+      const hasSvg = await fr.locator('svg[id]').count().catch(() => 0);
+      const isEditor = await fr.locator('.ProseMirror').count().catch(() => 0);
+      if (hasSvg && !isEditor) return true;
+    }
+    return false;
+  }, 15000);
+});
+
+check('no-webview-errors', 'Webview のコンソールにエラーが出ていない', async () => {
+  assert(webviewErrors.length === 0,
+    `コンソールエラー ${webviewErrors.length} 件:\n${webviewErrors.slice(0, 10).join('\n')}`);
+});
+
+// ---------------------------------------------------------------------------
+// 実行
+// ---------------------------------------------------------------------------
+if (flag('--list')) {
+  for (const c of checks) console.log(`${c.name.padEnd(22)} ${c.title}`);
+  process.exit(0);
+}
+const only = opt('--only', '')?.split(',').filter(Boolean) ?? [];
+const unknown = only.filter((n) => !checks.some((c) => c.name === n));
+if (unknown.length) { console.error(`不明なチェック: ${unknown.join(', ')}（--list で一覧）`); process.exit(2); }
+const selected = only.length ? checks.filter((c) => only.includes(c.name)) : checks;
+
+if (!flag('--no-build')) {
+  console.log('npm run build ...');
+  execSync('npm run build', { cwd: REPO, stdio: 'ignore' });
+}
+if (!fs.existsSync(VSCODE)) {
+  console.error(`VS Code が見つからない: ${VSCODE}（環境変数 VSCODE_PATH で指定）`);
+  process.exit(2);
+}
+
+app = await _electron.launch({
+  executablePath: VSCODE,
+  args: [
+    ws,
+    `--extensionDevelopmentPath=${REPO}`,
+    `--user-data-dir=${userData}`,
+    `--extensions-dir=${path.join(work, 'exts')}`,
+    '--locale=en',
+    '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', '--new-window',
+  ],
+});
+page = await app.firstWindow();
+await app.evaluate(({ BrowserWindow }) => {
+  const win = BrowserWindow.getAllWindows()[0];
+  win.setContentSize(1280, 1000);
+  win.center();
+});
+// Webview（vscode-webview://）由来のコンソールエラーだけを拾う。VS Code 本体のものは対象外。
+page.on('console', (msg) => {
+  if (msg.type() !== 'error') return;
+  const url = msg.location()?.url ?? '';
+  if (url.startsWith('vscode-webview://')) webviewErrors.push(`${msg.text()} (${url.split('/').pop()})`);
+});
+await page.waitForSelector('.explorer-folders-view', { timeout: 30000 }).catch(() => {});
+await wait(800);
+
+const results = [];
+for (const c of selected) {
+  const t0 = Date.now();
+  process.stdout.write(`- ${c.name} ... `);
+  try {
+    await c.fn();
+    results.push({ name: c.name, title: c.title, ok: true, ms: Date.now() - t0 });
+    console.log('PASS');
+  } catch (e) {
+    const shot = path.join(out, `fail-${c.name}.png`);
+    await page.screenshot({ path: shot }).catch(() => {});
+    results.push({ name: c.name, title: c.title, ok: false, ms: Date.now() - t0, error: e.message, screenshot: shot });
+    console.log('FAIL');
+    console.log(`    ${e.message.split('\n').join('\n    ')}`);
+    // 失敗したチェックが開いたダイアログ等が後続を巻き込まないように閉じておく
+    await key('Escape').catch(() => {});
+  }
+  // 未保存のまま残ると次の「すべて閉じる」で保存確認ダイアログが出るので、元に戻しておく
+  if (await activeTabDirty().catch(() => false)) await runCommand('File: Revert File').catch(() => {});
+}
+
+const failed = results.filter((r) => !r.ok);
+fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ results, webviewErrors }, null, 1));
+console.log(`\n${results.length - failed.length}/${results.length} PASS  （結果: ${out}）`);
+
+if (flag('--keep-open')) {
+  console.log('--keep-open: VS Code は開いたまま。Ctrl+C で終了');
+  await new Promise(() => {});
+}
+await app.close();
+fs.rmSync(work, { recursive: true, force: true });
+process.exit(failed.length ? 1 : 0);
