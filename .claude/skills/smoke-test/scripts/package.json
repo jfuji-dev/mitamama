@@ -1,0 +1,9 @@
+{
+  "name": "smoke-test-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Extension Development Host でのスモークテスト用の依存。拡張機能本体の依存には入れない。",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}
