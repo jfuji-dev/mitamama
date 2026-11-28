@@ -1,4 +1,5 @@
 {
+  "Page break": "改ページ",
   "Enter a folder.": "フォルダを入力してください",
   "Enter a path relative to the Markdown file.": "Markdown ファイルからの相対パスを指定してください",
   "Paths containing '..' are not allowed.": "'..' を含む相対パスは指定できません",

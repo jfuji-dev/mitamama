@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: page breaks for PDF export and printing. Insert them from the slash menu, or write `<div style="break-before: page;"></div>` on its own line
 - New: export the document as a single self-contained HTML file (Command Palette "Mitamama: Export as HTML..." or the settings menu). Mermaid diagrams, math and local images are embedded
 - New: export the document as PDF ("Mitamama: Export as PDF..."). It is printed with the Microsoft Edge, Google Chrome or Chromium already on your PC, with headings as PDF bookmarks. Paper size: `mitamama.pdf.pageSize`; browser location: `mitamama.pdf.browserPath`
 - New: choose the colors of exported files with `mitamama.html.colorMode` and `mitamama.pdf.colorMode`: `light` (default, white background), `dark`, or `editor` (same as your VS Code color theme). Mermaid diagrams are redrawn in the same colors

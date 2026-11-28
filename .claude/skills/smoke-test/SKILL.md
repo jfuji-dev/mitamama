@@ -60,6 +60,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `mermaid-open-in-tab` | mermaid の「新しいタブで開く」ボタンで、別タブに図が出る |
 | `export-html` | 文書の末尾までスクロールして 6 秒待ち、Crepe が画面外のコードブロックの描画を捨てた状態で「Mitamama: Export as HTML...」を実行する。書き出した HTML を Playwright のブラウザ（Windows では Edge）で開き、見出し・画像に加えて、`demo.md` の mermaid と数式ブロックが（画面外のものも）すべて描画済みで出ており、既定の配色（`mitamama.html.colorMode` = light）で背景が白く、編集用の UI・属性・スクリプト・Webview 専用 URL が無いことを確かめる。結果フォルダに `export-html.html` / `.png` と、印刷で作った `export-html.pdf` を残す |
 | `export-pdf` | `export-html` と同じ状態から「Mitamama: Export as PDF...」を実行し、PC の Edge / Chrome で PDF ができること（`%PDF-`、2 ページ以上、A4、見出しのしおり `/Outlines`）を確かめる。結果フォルダに `export-pdf.pdf` を残す |
+| `page-break` | 改ページの目印が出て、スラッシュメニューからも挿入でき、`<div style="break-before: page;"></div>` として保存される。書き出した PDF がその位置で 3 ページに分かれる。結果フォルダに `page-break.png` / `.pdf` を残す |
 | `no-webview-errors` | ここまでの操作で Webview のコンソールにエラーが出ていない（最後に流す） |
 
 対象外: 差分表示（ソース管理の Git が要る）、画像の貼り付け・ドロップ、画像としてコピー（クリップボード）、

@@ -63,6 +63,13 @@ export const frontmatterMenuIcon = `
   </svg>
 `;
 
+/** スラッシュメニューの「改ページ」のアイコン。 */
+export const pageBreakMenuIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <path d="M6 2h12v7h-2V4H8v5H6V2zm0 20v-7h12v7h-2v-5H8v5H6zM2 11h4v2H2v-2zm6 0h3v2H8v-2zm5 0h3v2h-3v-2zm5 0h4v2h-4v-2z"></path>
+  </svg>
+`;
+
 /** mermaid ブロックのツールバーに追加する「画像としてコピー」ボタンのアイコン。 */
 export const copyImageIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">

@@ -27,7 +27,8 @@ import { imageBlockSchemaWithAlt } from "./features/imageBlock";
 import { uploadImageFile } from "./features/imageUpload";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
 import { insertMermaidBlock, renderMermaidPreview } from "./features/mermaid";
-import { footnoteMenuIcon, frontmatterMenuIcon, mermaidMenuIcon } from "./icons";
+import { insertPageBreak, pageBreakSchema, remarkPageBreakPlugin } from "./features/pageBreak";
+import { footnoteMenuIcon, frontmatterMenuIcon, mermaidMenuIcon, pageBreakMenuIcon } from "./icons";
 
 /** Crepe インスタンスを包んで、Webview の他の部分が必要とする操作だけを見せる。 */
 export interface MarkdownEditor {
@@ -101,7 +102,7 @@ export async function createMarkdownEditor(options: {
         onUpload: uploadImageFile,
       },
       [Crepe.Feature.BlockEdit]: {
-        // Advanced グループに mermaid と脚注を追加する。どちらも Crepe 標準の
+        // Advanced グループに mermaid・脚注・改ページなどを追加する。いずれも Crepe 標準の
         // Advanced 項目（Image/Code/Table/Math）だけでは記法を知らないと
         // 作れないための追加。
         buildMenu: (builder) => {
@@ -120,6 +121,11 @@ export async function createMarkdownEditor(options: {
             label: "Front Matter",
             icon: frontmatterMenuIcon,
             onRun: insertFrontmatter,
+          });
+          advanced.addItem("pageBreak", {
+            label: t("Page break"),
+            icon: pageBreakMenuIcon,
+            onRun: insertPageBreak,
           });
         },
       },
@@ -154,6 +160,9 @@ export async function createMarkdownEditor(options: {
   crepe.editor.use(remarkPreserveEmptyLinePlugin.plugin);
   crepe.editor.use(htmlBreakSchema);
   crepe.editor.use(lineBreakKeymap);
+  // 改ページの HTML（`<div style="break-before: page;"></div>`）。
+  crepe.editor.use(remarkPageBreakPlugin);
+  crepe.editor.use(pageBreakSchema);
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));

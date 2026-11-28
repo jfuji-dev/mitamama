@@ -42,6 +42,7 @@ Add `"*.markdown"` the same way to cover `.markdown` files too.
 ## Tips
 
 - **Line break inside a paragraph**: `Shift+Enter` or `Alt+Enter` (`Option+Enter` on macOS). It is saved as a trailing `\`, or as `<br>` in table cells and headings.
+- **Page breaks** (PDF export and printing): insert one from the slash menu (`/`) → **Advanced → Page break**. It is saved as `<div style="break-before: page;"></div>`. An empty `div` with `page-break-after: always` also works. Put it on its own line with blank lines around it; inside lists, quotes and tables it stays as text.
 - **Links**: `Cmd+Click` (`Ctrl+Click` on Windows / Linux) to open. Other Markdown files open in Mitamama.
 - **Dollar signs**: `$...$` and `$$...$$` are treated as math. To write amounts like `$100`, escape them as `\$100`.
 - **Front matter**: insert it from the slash menu (`/`) → **Advanced → Front Matter**.
@@ -49,7 +50,7 @@ Add `"*.markdown"` the same way to cover `.markdown` files too.
 
 ## Settings
 
-You can change these from the menu at the top right of the editor, or in Settings.
+You can change these in Settings. The style, mermaid and image folder settings are also in the menu at the top right of the editor.
 
 | Setting | Description | Default |
 | --- | --- | --- |
@@ -58,6 +59,10 @@ You can change these from the menu at the top right of the editor, or in Setting
 | `mitamama.mermaidLayout` | Layout engine: `dagre` (curved edges) or `elk` (right-angled edges) | `dagre` |
 | `mitamama.mermaidCopyTheme` | Colors when copying a diagram as an image: `light`, `dark` or `editor` | `light` |
 | `mitamama.imageFolder` | Folder for pasted images, relative to the Markdown file | `img` |
+| `mitamama.html.colorMode` | Colors of exported HTML files: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |
+| `mitamama.pdf.colorMode` | Colors of exported PDFs: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |
+| `mitamama.pdf.pageSize` | Paper size of exported PDFs: `A4` or `Letter` | `A4` |
+| `mitamama.pdf.browserPath` | Path to the Microsoft Edge, Google Chrome or Chromium used to export PDFs. Leave empty to find one automatically | empty |
 
 ## License
 

@@ -163,6 +163,11 @@ export async function cloneForExport(
       element.removeAttribute(name);
     }
   }
+  // 改ページの編集用の目印を外す。要素は残し、印刷時の改ページに使う（styles/page-break.css）。
+  for (const element of clone.querySelectorAll(".page-break-marker")) {
+    element.classList.remove("page-break-marker", "ProseMirror-selectednode");
+    element.removeAttribute("data-label");
+  }
   // 空段落のプレースホルダ（"/" でコマンド、等）は ::before に出るのでクラスごと外す。
   for (const element of clone.querySelectorAll(".crepe-placeholder")) {
     element.classList.remove("crepe-placeholder");

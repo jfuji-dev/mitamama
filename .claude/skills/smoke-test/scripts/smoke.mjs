@@ -442,6 +442,43 @@ check('export-pdf', 'PDF として書き出せる（PC の Edge / Chrome で印�
   assert(/\/Outlines/.test(pdf), 'しおり（/Outlines）が無い');
 });
 
+check('page-break', '改ページを入れて保存でき、PDF がその位置でページ分けされる', async () => {
+  const html = '<div style="break-before: page;"></div>';
+  fs.writeFileSync(file('break.md'), `# Break\n\nfirst page\n\n${html}\n\nsecond page\n`);
+  const f = await openDoc('break.md');
+  const markers = f.locator('.ProseMirror .page-break-marker');
+  assert((await markers.count()) === 1, '改ページの目印が出ていない');
+  assert(await markers.first().isVisible(), '改ページの目印が見えない');
+  assert(!(await activeTabDirty()), '開いただけで未保存になった');
+
+  // スラッシュメニューから末尾にもう 1 つ入れる
+  await caretAtEnd(f.locator('.ProseMirror p', { hasText: 'second page' }));
+  await key('Enter');
+  await page.keyboard.type('/page', { delay: 80 });
+  await wait(600);
+  await key('Enter', 600);
+  await page.keyboard.insertText('third page');
+  await until('2 つ目の改ページが入る', async () => (await markers.count()) === 2, 5000);
+  await f.locator('.ProseMirror').screenshot({ path: path.join(out, 'page-break.png') });
+  await wait(500);
+  await save();
+  const expected = `# Break\n\nfirst page\n\n${html}\n\nsecond page\n\n${html}\n\nthird page\n`;
+  assert(read('break.md') === expected, `保存内容が違う:\n${read('break.md')}`);
+
+  const target = file('break.pdf');
+  fs.rmSync(target, { force: true });
+  await runCommand('Mitamama: Export as PDF...');
+  const input = page.locator('.quick-input-widget input');
+  await until('保存ダイアログが出る', () => input.isVisible(), 10000);
+  await input.fill(target);
+  await key('Enter', 800);
+  await until('PDF が書き出される', () => fs.existsSync(target) && fs.statSync(target).size > 0, 60000);
+  await key('Escape');   // 完了通知
+  fs.copyFileSync(target, path.join(out, 'page-break.pdf'));
+  const pages = (fs.readFileSync(target).toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  assert(pages === 3, `3 ページになっていない: ${pages}`);
+});
+
 check('no-webview-errors','Webview のコンソールにエラーが出ていない', async () => {
   assert(webviewErrors.length === 0,
     `コンソールエラー ${webviewErrors.length} 件:\n${webviewErrors.slice(0, 10).join('\n')}`);
