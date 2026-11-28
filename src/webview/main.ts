@@ -13,6 +13,7 @@ import { forEachCodeBlock, labelCodeBlockTools, markPreviewOnlyCodeBlock, onCode
 import { createMarkdownEditor } from "./editor";
 import { enableCodeCopyFeedback } from "./features/copyFeedback";
 import { createOverviewRuler, navigateDiff } from "./features/diffView";
+import { createExportSnapshot } from "./features/exportSnapshot";
 import { enableFootnoteNavigation } from "./features/footnote";
 import { rejectImageUpload, resolveImageUpload } from "./features/imageUpload";
 import { enableLinkOpening } from "./features/links";
@@ -65,6 +66,11 @@ const menu = createPreviewMenu({
   // window.prompt() が機能しないため、VSCode の showInputBox を使う。
   onConfigureImageFolder: () => {
     postToHost({ type: "configureImageFolder" });
+  },
+  // 保存先の選択と書き出しは拡張機能ホスト側が行い、描画済みの本文は
+  // requestExportSnapshot で改めてこちらに取りに来る。
+  onExport: (format) => {
+    postToHost({ type: "export", format });
   },
 });
 document.body.appendChild(menu.element);
@@ -168,6 +174,26 @@ onHostMessage((message) => {
     case "imageSaveError":
       rejectImageUpload(message.requestId, message.message);
       return;
+
+    case "requestExportSnapshot": {
+      const { requestId } = message;
+      void createExportSnapshot({
+        root,
+        withView: editor.withView,
+        renderPreview: editor.getCodePreviewRenderer(),
+        codeLanguages: editor.getCodeLanguages(),
+        colorMode: message.colorMode,
+      }).then(
+        (snapshot) => postToHost({ type: "exportSnapshot", requestId, snapshot }),
+        (error: unknown) =>
+          postToHost({
+            type: "exportSnapshotError",
+            requestId,
+            message: error instanceof Error ? error.message : String(error),
+          }),
+      );
+      return;
+    }
   }
 });
 

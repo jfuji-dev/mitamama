@@ -3,6 +3,8 @@
   "description": "Edit Markdown like a Word document, right in the rendered view. Mermaid diagrams, diffs and frontmatter included, while your files stay plain .md.",
   "customEditor.displayName": "Mitamama",
   "command.open.title": "Open in WYSIWYG Editor",
+  "command.exportHtml.title": "Export as HTML...",
+  "command.exportPdf.title": "Export as PDF...",
   "category": "Mitamama",
   "command.mermaid.openInEditor.title": "Open Diagram in New Tab",
   "command.mermaid.copySource.title": "Copy Diagram Source",
@@ -25,5 +27,12 @@
   "config.mermaidCopyTheme.description": "Look of mermaid diagrams when copied as an image",
   "config.mermaidCopyTheme.enum.light": "White background with mermaid's light theme",
   "config.mermaidCopyTheme.enum.dark": "Dark background with mermaid's dark theme",
-  "config.mermaidCopyTheme.enum.editor": "Same colors as on screen (your VS Code color theme)"
+  "config.mermaidCopyTheme.enum.editor": "Same colors as on screen (your VS Code color theme)",
+  "config.html.colorMode.description": "Colors of exported HTML files",
+  "config.pdf.colorMode.description": "Colors of exported PDFs",
+  "config.exportColorMode.enum.light": "Light colors with a white background",
+  "config.exportColorMode.enum.dark": "Dark colors with a dark background",
+  "config.exportColorMode.enum.editor": "Same colors as on screen (your VS Code color theme)",
+  "config.pdf.pageSize.description": "Paper size of exported PDFs",
+  "config.pdf.browserPath.description": "Path to the Chromium-based browser (Microsoft Edge, Google Chrome or Chromium) used to export PDFs. Leave empty to find one automatically"
 }

@@ -70,6 +70,10 @@ export class Uri {
     return new Uri(path.posix.join(base.path, ...segments), base.scheme, base.query);
   }
 
+  with(change: { scheme?: string; path?: string; query?: string }): Uri {
+    return new Uri(change.path ?? this.path, change.scheme ?? this.scheme, change.query ?? this.query);
+  }
+
   get fsPath(): string {
     const withoutDriveSlash = /^\/[a-zA-Z]:/.test(this.path) ? this.path.slice(1) : this.path;
     return process.platform === "win32" ? withoutDriveSlash.replace(/\//g, "\\") : withoutDriveSlash;
@@ -114,6 +118,12 @@ export enum ColorThemeKind {
   Dark = 2,
   HighContrast = 3,
   HighContrastLight = 4,
+}
+
+export enum ProgressLocation {
+  SourceControl = 1,
+  Window = 10,
+  Notification = 15,
 }
 
 export enum ViewColumn {
@@ -209,6 +219,7 @@ export const workspace = {
       await fs.writeFile(uri.fsPath, content);
     }),
     stat: vi.fn(async (uri: Uri) => fs.stat(uri.fsPath)),
+    readFile: vi.fn(async (uri: Uri) => new Uint8Array(await fs.readFile(uri.fsPath))),
     isWritableFileSystem: (scheme: string): boolean | undefined => !readonlySchemes.has(scheme),
   },
   textDocuments: openDocuments,
@@ -231,6 +242,9 @@ export const window = {
   showErrorMessage: vi.fn(async (_message: string) => undefined),
   showWarningMessage: vi.fn(async (_message: string) => undefined),
   showInputBox: vi.fn(async (_options: unknown): Promise<string | undefined> => undefined),
+  showInformationMessage: vi.fn(async (_message: string, ..._items: string[]): Promise<string | undefined> => undefined),
+  showSaveDialog: vi.fn(async (_options: unknown): Promise<Uri | undefined> => undefined),
+  withProgress: vi.fn(<T>(_options: unknown, task: () => Promise<T>): Promise<T> => task()),
   createWebviewPanel: vi.fn((viewType: string, title: string, viewColumn: ViewColumn, options: unknown) => {
     const panel = new FakeWebviewPanel(viewType, title, viewColumn, options);
     createdPanels.push(panel);

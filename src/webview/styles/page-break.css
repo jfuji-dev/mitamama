@@ -1,0 +1,44 @@
+/*
+ * 改ページ（features/pageBreak.ts）。
+ *
+ * 編集画面では点線と文字の目印を出す。目印は `.page-break-marker` に付けるので、
+ * このクラスを外して書き出す HTML / PDF には出ない。改ページ自体は印刷のときに効く。
+ */
+#app .milkdown .page-break-marker {
+  height: 0;
+  margin: 1.5em 0;
+  border-top: 1px dashed var(--crepe-color-outline);
+  text-align: center;
+  user-select: none;
+  cursor: default;
+}
+
+/* 点線の中央に重ねる文字 */
+#app .milkdown .page-break-marker::before {
+  content: attr(data-label);
+  position: relative;
+  top: -0.8em;
+  padding: 0 0.75em;
+  background: var(--crepe-color-background);
+  color: var(--crepe-color-on-surface-variant);
+  font-size: 0.75em;
+}
+
+#app .milkdown .page-break-marker.ProseMirror-selectednode {
+  outline: 2px solid var(--crepe-color-primary);
+  outline-offset: 0.75em;
+}
+
+@media print {
+  #app .milkdown [data-type="page-break"] {
+    break-before: page;
+    margin: 0;
+  }
+
+  /* VSCode の画面をそのまま印刷するときも目印は出さない */
+  #app .milkdown .page-break-marker {
+    visibility: hidden;
+    border: 0;
+    outline: 0;
+  }
+}

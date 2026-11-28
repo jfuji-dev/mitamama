@@ -16,7 +16,9 @@ Webview と拡張機能ホストのやり取りが本物では動かない。実
 
 ## 前提
 
-- `/Applications/Visual Studio Code.app` がある（別の場所なら環境変数 `VSCODE_PATH` に実行ファイルのパスを入れる）
+- VS Code がある。既定の場所は macOS が `/Applications/Visual Studio Code.app`、Windows が
+  `%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe`（別の場所なら環境変数 `VSCODE_PATH` に実行ファイルのパスを入れる）
+- 保存ダイアログは `files.simpleDialog.enable` で VS Code の Quick Input にしてあり、OS のダイアログは出ない
 - テスト用の依存はスキル内だけに入れる。拡張機能本体の `package.json` には足さない:
 
   ```bash
@@ -56,6 +58,9 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `mermaid-typing` | 新しい mermaid ブロックに 1 文字ずつ書き進められる（書きかけの構文エラーでソースが隠れない・エラー要素が body に溜まらない。Issue #8 の回帰確認） |
 | `latex-typing` | 新しい数式ブロック（`$$`）に 1 文字ずつ書き進められる |
 | `mermaid-open-in-tab` | mermaid の「新しいタブで開く」ボタンで、別タブに図が出る |
+| `export-html` | 文書の末尾までスクロールして 6 秒待ち、Crepe が画面外のコードブロックの描画を捨てた状態で「Mitamama: Export as HTML...」を実行する。書き出した HTML を Playwright のブラウザ（Windows では Edge）で開き、見出し・画像に加えて、`demo.md` の mermaid と数式ブロックが（画面外のものも）すべて描画済みで出ており、既定の配色（`mitamama.html.colorMode` = light）で背景が白く、編集用の UI・属性・スクリプト・Webview 専用 URL が無いことを確かめる。結果フォルダに `export-html.html` / `.png` と、印刷で作った `export-html.pdf` を残す |
+| `export-pdf` | `export-html` と同じ状態から「Mitamama: Export as PDF...」を実行し、PC の Edge / Chrome で PDF ができること（`%PDF-`、2 ページ以上、A4、見出しのしおり `/Outlines`）を確かめる。結果フォルダに `export-pdf.pdf` を残す |
+| `page-break` | 改ページの目印が出て、スラッシュメニューからも挿入でき、`<div style="break-before: page;"></div>` として保存される。書き出した PDF がその位置で 3 ページに分かれる。結果フォルダに `page-break.png` / `.pdf` を残す |
 | `block-handle-narrow` | ウィンドウ幅を何段階か変えても、ブロックハンドルの「＋」が Webview の左端からはみ出さず、クリックできる（Issue #14 の回帰確認） |
 | `no-webview-errors` | ここまでの操作で Webview のコンソールにエラーが出ていない（最後に流す） |
 

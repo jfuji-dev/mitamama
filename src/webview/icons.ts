@@ -33,6 +33,13 @@ export const folderIcon = `
   </svg>
 `;
 
+/** action 項目の先頭に置く書き出しアイコン（「HTML として書き出す」で使用）。 */
+export const exportIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M11 3.5h2v9.59l3.3-3.3 1.4 1.42L12 16.9l-5.7-5.7 1.4-1.42 3.3 3.3V3.5ZM4 18h16v2.5H4V18Z"></path>
+  </svg>
+`;
+
 /** スラッシュメニュー Advanced グループに追加する mermaid 項目のアイコン。 */
 export const mermaidMenuIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
@@ -53,6 +60,13 @@ export const frontmatterMenuIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="1.5" d="M3.75 4.75h16.5v5.5H3.75z"></path>
     <path fill="currentColor" d="M5 13.5h14v1.5H5zM5 17h9v1.5H5z"></path>
+  </svg>
+`;
+
+/** スラッシュメニューの「改ページ」のアイコン。 */
+export const pageBreakMenuIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <path d="M6 2h12v7h-2V4H8v5H6V2zm0 20v-7h12v7h-2v-5H8v5H6zM2 11h4v2H2v-2zm6 0h3v2H8v-2zm5 0h3v2h-3v-2zm5 0h4v2h-4v-2z"></path>
   </svg>
 `;
 

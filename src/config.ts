@@ -1,15 +1,18 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import {
+  DEFAULT_EXPORT_COLOR_MODE,
   DEFAULT_MERMAID_COPY_THEME,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
   DEFAULT_PREVIEW_STYLE,
+  isExportColorMode,
   isMermaidCopyTheme,
   isMermaidLayout,
   isMermaidLook,
   isPreviewStyle,
   type ColorMode,
+  type ExportColorMode,
   type MermaidCopyTheme,
   type MermaidLayout,
   type MermaidLook,
@@ -32,6 +35,11 @@ const MERMAID_LAYOUT_KEY = "mermaidLayout";
 const MERMAID_COPY_THEME_KEY = "mermaidCopyTheme";
 const IMAGE_FOLDER_KEY = "imageFolder";
 const DEFAULT_IMAGE_FOLDER = "img";
+const PDF_BROWSER_PATH_KEY = "pdf.browserPath";
+const PDF_PAGE_SIZE_KEY = "pdf.pageSize";
+const HTML_COLOR_MODE_KEY = "html.colorMode";
+const PDF_COLOR_MODE_KEY = "pdf.colorMode";
+const DEFAULT_PDF_PAGE_SIZE = "A4";
 
 /** 設定変更イベントがこのモジュールの扱う設定（Webview の表示状態）に関係するかどうか。 */
 export function affectsPreviewStyle(event: vscode.ConfigurationChangeEvent): boolean {
@@ -118,6 +126,38 @@ export function validateImageFolderInput(value: string): string | undefined {
     return vscode.l10n.t("Paths containing '..' are not allowed.");
   }
   return undefined;
+}
+
+/** PDF の用紙サイズ。値はそのまま CSS の `@page { size }` に使える名前にしてある。 */
+export const PDF_PAGE_SIZES = ["A4", "Letter"] as const;
+export type PdfPageSize = (typeof PDF_PAGE_SIZES)[number];
+
+/** PDF の書き出しに使う設定。 */
+export function getPdfSettings(): { browserPath: string; pageSize: PdfPageSize } {
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const pageSize = config.get<string>(PDF_PAGE_SIZE_KEY, DEFAULT_PDF_PAGE_SIZE);
+  return {
+    browserPath: config.get<string>(PDF_BROWSER_PATH_KEY, "").trim(),
+    pageSize: (PDF_PAGE_SIZES as readonly string[]).includes(pageSize)
+      ? (pageSize as PdfPageSize)
+      : DEFAULT_PDF_PAGE_SIZE,
+  };
+}
+
+/** HTML / PDF に書き出すときの配色（mitamama.html.colorMode / mitamama.pdf.colorMode）。 */
+export function getExportColorMode(format: "html" | "pdf"): ExportColorMode {
+  const value = vscode.workspace
+    .getConfiguration(CONFIG_SECTION)
+    .get<string>(format === "pdf" ? PDF_COLOR_MODE_KEY : HTML_COLOR_MODE_KEY, DEFAULT_EXPORT_COLOR_MODE);
+  return isExportColorMode(value) ? value : DEFAULT_EXPORT_COLOR_MODE;
+}
+
+/** 設定画面で PDF のブラウザの設定を開く（ブラウザが見つからなかったとき）。 */
+export function openPdfBrowserSetting(): Thenable<unknown> {
+  return vscode.commands.executeCommand(
+    "workbench.action.openSettings",
+    `${CONFIG_SECTION}.${PDF_BROWSER_PATH_KEY}`,
+  );
 }
 
 function currentColorMode(): ColorMode {

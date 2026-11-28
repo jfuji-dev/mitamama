@@ -84,3 +84,19 @@ export const DEFAULT_MERMAID_COPY_THEME: MermaidCopyTheme = "light";
 export function isMermaidCopyTheme(value: string): value is MermaidCopyTheme {
   return MERMAID_COPY_THEMES.some((t) => t.value === value);
 }
+
+/**
+ * HTML / PDF に書き出すときの配色。"editor" は画面と同じ（VSCode のカラーテーマのまま）、
+ * "light" / "dark" は VSCode のテーマに関係なく決まった配色（webview/exportPalette.ts）にする。
+ * 値の並びは MERMAID_COPY_THEMES に揃えてある。
+ */
+export const EXPORT_COLOR_MODES = ["light", "dark", "editor"] as const;
+
+export type ExportColorMode = (typeof EXPORT_COLOR_MODES)[number];
+
+/** ダークテーマで編集していても、印刷や配布に向いた見た目になるよう "light" を既定にする。 */
+export const DEFAULT_EXPORT_COLOR_MODE: ExportColorMode = "light";
+
+export function isExportColorMode(value: string): value is ExportColorMode {
+  return (EXPORT_COLOR_MODES as readonly string[]).includes(value);
+}

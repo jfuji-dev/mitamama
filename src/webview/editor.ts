@@ -1,4 +1,5 @@
 import { t } from "./l10n";
+import type { LanguageDescription } from "@codemirror/language";
 import { Crepe } from "@milkdown/crepe";
 import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
 import { Selection } from "@milkdown/kit/prose/state";
@@ -26,7 +27,8 @@ import { imageBlockSchemaWithAlt } from "./features/imageBlock";
 import { uploadImageFile } from "./features/imageUpload";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
 import { insertMermaidBlock, renderMermaidPreview } from "./features/mermaid";
-import { footnoteMenuIcon, frontmatterMenuIcon, mermaidMenuIcon } from "./icons";
+import { insertPageBreak, pageBreakSchema, remarkPageBreakPlugin } from "./features/pageBreak";
+import { footnoteMenuIcon, frontmatterMenuIcon, mermaidMenuIcon, pageBreakMenuIcon } from "./icons";
 
 /** Crepe インスタンスを包んで、Webview の他の部分が必要とする操作だけを見せる。 */
 export interface MarkdownEditor {
@@ -44,7 +46,25 @@ export interface MarkdownEditor {
   setDiffBase(text: string | null): void;
   /** 読み取り専用にする（ステージ済みの変更の差分など、書き込めない版を表示するとき）。 */
   setReadonly(readonly: boolean): void;
+  /**
+   * コードブロックのプレビュー（mermaid の図・数式）を描く関数。Crepe が画面のプレビューに
+   * 使っているものそのもの。Crepe は画面外のコードブロックを描画しないので、
+   * HTML 書き出しではこれで描き直す（features/exportSnapshot.ts）。
+   */
+  getCodePreviewRenderer(): CodePreviewRenderer | undefined;
+  /**
+   * コードブロックの言語一覧（Crepe が CodeMirror に渡しているもの）。HTML 書き出しで
+   * 画面と同じ言語定義を使って色分けするため（features/exportCodeBlock.ts）。
+   */
+  getCodeLanguages(): readonly LanguageDescription[];
 }
+
+/** Crepe の codeBlockConfig.renderPreview の型。 */
+export type CodePreviewRenderer = (
+  language: string,
+  content: string,
+  applyPreview: (value: null | string | HTMLElement) => void,
+) => void | null | string | HTMLElement;
 
 /**
  * WYSIWYG エディタ本体（Milkdown Crepe）を組み立てて起動する。
@@ -82,7 +102,7 @@ export async function createMarkdownEditor(options: {
         onUpload: uploadImageFile,
       },
       [Crepe.Feature.BlockEdit]: {
-        // Advanced グループに mermaid と脚注を追加する。どちらも Crepe 標準の
+        // Advanced グループに mermaid・脚注・改ページなどを追加する。いずれも Crepe 標準の
         // Advanced 項目（Image/Code/Table/Math）だけでは記法を知らないと
         // 作れないための追加。
         buildMenu: (builder) => {
@@ -101,6 +121,11 @@ export async function createMarkdownEditor(options: {
             label: "Front Matter",
             icon: frontmatterMenuIcon,
             onRun: insertFrontmatter,
+          });
+          advanced.addItem("pageBreak", {
+            label: t("Page break"),
+            icon: pageBreakMenuIcon,
+            onRun: insertPageBreak,
           });
         },
       },
@@ -135,6 +160,9 @@ export async function createMarkdownEditor(options: {
   crepe.editor.use(remarkPreserveEmptyLinePlugin.plugin);
   crepe.editor.use(htmlBreakSchema);
   crepe.editor.use(lineBreakKeymap);
+  // 改ページの HTML（`<div style="break-before: page;"></div>`）。
+  crepe.editor.use(remarkPageBreakPlugin);
+  crepe.editor.use(pageBreakSchema);
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));
@@ -216,6 +244,20 @@ export async function createMarkdownEditor(options: {
     },
     setReadonly: (readonly) => {
       crepe.setReadonly(readonly);
+    },
+    getCodeLanguages: () => {
+      try {
+        return crepe.editor.action((ctx) => ctx.get(codeBlockConfig.key).languages);
+      } catch {
+        return [];
+      }
+    },
+    getCodePreviewRenderer: () => {
+      try {
+        return crepe.editor.action((ctx) => ctx.get(codeBlockConfig.key).renderPreview);
+      } catch {
+        return undefined;
+      }
     },
   };
 }

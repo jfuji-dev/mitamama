@@ -1,4 +1,5 @@
 {
+  "Page break": "改ページ",
   "Enter a folder.": "フォルダを入力してください",
   "Enter a path relative to the Markdown file.": "Markdown ファイルからの相対パスを指定してください",
   "Paths containing '..' are not allowed.": "'..' を含む相対パスは指定できません",
@@ -35,5 +36,25 @@
   "ELK (right-angled)": "ELK（直角）",
   "Light (white background)": "ライト（白背景）",
   "Dark (dark background)": "ダーク（暗い背景）",
-  "Same as editor": "画面と同じ"
+  "Same as editor": "画面と同じ",
+  "The editor did not respond.": "エディタから応答がありませんでした",
+  "The editor was closed.": "エディタが閉じられました",
+  "Open a Markdown file in the WYSIWYG editor to export it.": "書き出すには Markdown ファイルを WYSIWYG エディタで開いてください。",
+  "Open in Browser": "ブラウザで開く",
+  "Exported as HTML: {0}": "HTML として書き出しました: {0}",
+  "Failed to export as HTML: {0}": "HTML の書き出しに失敗しました: {0}",
+  "Export": "書き出し",
+  "Export as HTML...": "HTML として書き出す...",
+  "Export as PDF...": "PDF として書き出す...",
+  "Exporting as HTML...": "HTML として書き出しています...",
+  "Exporting as PDF...": "PDF として書き出しています...",
+  "Exported as PDF: {0}": "PDF として書き出しました: {0}",
+  "Failed to export as PDF: {0}": "PDF の書き出しに失敗しました: {0}",
+  "Open": "開く",
+  "Export as HTML Instead": "代わりに HTML として書き出す",
+  "Open Settings": "設定を開く",
+  "The browser set in mitamama.pdf.browserPath was not found: {0}": "mitamama.pdf.browserPath に設定されたブラウザが見つかりません: {0}",
+  "Exporting as PDF needs Microsoft Edge, Google Chrome or Chromium. Install one, or set its path in mitamama.pdf.browserPath.": "PDF の書き出しには Microsoft Edge・Google Chrome・Chromium のいずれかが必要です。インストールするか、mitamama.pdf.browserPath にパスを設定してください。",
+  "The browser did not produce a PDF.": "ブラウザが PDF を作成しませんでした",
+  "The browser did not finish within {0} seconds.": "ブラウザが {0} 秒以内に終わりませんでした"
 }

@@ -19,7 +19,7 @@ import remarkFrontmatter from "remark-frontmatter";
  *  1. remark-frontmatter をパーサ/シリアライザに差し込んで mdast の
  *     `yaml` / `toml` ノードとして認識させ、
  *  2. それを受け取る ProseMirror ノード `frontmatter` を定義し、
- *  3. 文書の先頭にだけ置けるよう doc の content を狭める
+ *  3. 文書の先頭にだけ置けるよう doc の content を指定する
  * ことで、フロントマターを「中身をそのまま編集できる 1 つのブロック」として
  * 往復させる。差分表示（diffDecorations.ts）もコードブロックと同じ
  * ブロック単位の比較対象として自動的に扱われる。
@@ -110,16 +110,17 @@ export const frontmatterSchema = $nodeSchema("frontmatter", () => ({
 }));
 
 /**
- * doc の content を `frontmatter? block+` に狭めた版。
+ * doc の content を `frontmatter? (block | page_break)+` にした版。
  *
  * preset-commonmark の docSchema（`block+`）を同じ id で上書きする
  * （editor.ts の .use() 順序に依存。imageBlockSchemaWithAlt と同じ要領）。
  * これによりフロントマターは「文書の先頭に最大 1 つ」に制限され、
  * ドラッグや貼り付けで本文の途中へ紛れ込むことがなくなる。
+ * 改ページ（pageBreak.ts）も、文書の直下にだけ置けるようここに挙げる。
  * runner は docSchema と同じ（内容式だけを差し替えたいだけなので）。
  */
 export const docSchemaWithFrontmatter = $node("doc", () => ({
-  content: "frontmatter? block+",
+  content: "frontmatter? (block | page_break)+",
   parseMarkdown: {
     match: ({ type }) => type === "root",
     runner: (state, node, type) => {

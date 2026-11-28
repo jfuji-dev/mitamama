@@ -11,19 +11,23 @@
 // ユーザーが普段使っている VS Code には触れない。設定まっさらの VS Code を
 // 別プロファイルで起動し、Playwright（_electron）で操作する。
 // 終了コード: 全チェック成功なら 0、失敗があれば 1、起動できなければ 2。
-import { _electron } from 'playwright';
+import { _electron, chromium } from 'playwright';
 import { execSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../..');
-const VSCODE = process.env.VSCODE_PATH ?? '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+const DEFAULT_VSCODE = process.platform === 'win32'
+  ? path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe')
+  : '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+const VSCODE = process.env.VSCODE_PATH ?? DEFAULT_VSCODE;
 const out = path.resolve(opt('--out', fs.mkdtempSync(path.join(os.tmpdir(), 'mitamama-smoke-out-'))));
 fs.mkdirSync(out, { recursive: true });
 
@@ -77,6 +81,8 @@ fs.writeFileSync(path.join(userData, 'User', 'settings.json'), JSON.stringify({
   'git.enabled': false,
   // 保存は明示的に行い、保存内容を検証する
   'files.autoSave': 'off',
+  // 保存ダイアログ（HTML の書き出し先）を OS のダイアログではなく、操作できる Quick Input にする
+  'files.simpleDialog.enable': true,
 }, null, 1));
 
 // --- 操作ヘルパ ---------------------------------------------------------------
@@ -125,7 +131,7 @@ async function runCommand(title) {
 async function openDoc(name) {
   await runCommand('View: Close All Editors');
   await page.locator('.part.titlebar').click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await key('Meta+p', 400);
+  await key('ControlOrMeta+p', 400);
   await page.keyboard.type(name, { delay: 10 });
   await wait(400);
   await key('Enter', 500);
@@ -335,6 +341,142 @@ check('mermaid-open-in-tab', 'mermaid の図を別タブで開ける', async () 
     }
     return false;
   }, 15000);
+});
+
+check('export-html', 'HTML として書き出せ、ブラウザで画面と同じ内容が出る', async () => {
+  // Crepe はコードブロックを画面に入っている間だけ描画し、画面外に出て 5 秒経つと
+  // 描画を捨ててソース（.milkdown-code-block-placeholder）に戻す。スクロールせずに
+  // 書き出し、画面外の mermaid・数式ブロックも描き直されて出ることを確かめる。
+  // 先頭の図は一度描画させてから末尾へ移り、片付けられるのを待つ。
+  const f = await openDoc('demo.md');
+  const src = read('demo.md');
+  const mermaidBlocks = (src.match(/^```mermaid$/gm) ?? []).length;
+  const mathBlocks = (src.match(/^\$\$$/gm) ?? []).length / 2;
+  assert(mermaidBlocks > 0 && mathBlocks > 0, 'demo.md に mermaid か数式ブロックが無い');
+  await f.locator('.ProseMirror p').last().scrollIntoViewIfNeeded();
+  await wait(6000);
+  const placeholders = await f.locator('.milkdown-code-block-placeholder').count();
+  assert(placeholders > 0, '画面外のコードブロックが placeholder になっていない（前提が崩れた）');
+
+  const target = file('exported.html');
+  fs.rmSync(target, { force: true });
+  await runCommand('Mitamama: Export as HTML...');
+  // 簡易保存ダイアログ（files.simpleDialog.enable）のパス欄を書き出し先に置き換える
+  const input = page.locator('.quick-input-widget input');
+  await until('保存ダイアログが出る', () => input.isVisible(), 10000);
+  await input.fill(target);
+  await key('Enter', 800);
+  await until('HTML が書き出される', () => fs.existsSync(target), 15000);
+  await key('Escape');   // 完了通知
+
+  fs.copyFileSync(target, path.join(out, 'export-html.html'));   // 後から中身を見られるように
+  const html = fs.readFileSync(target, 'utf8');
+  // CSS のセレクタ（[contenteditable] など）は対象外にして、本文の HTML だけを見る
+  const body = html.replace(/<style>[\s\S]*?<\/style>/g, '');
+  assert(!/<script/i.test(body), 'スクリプトが含まれている');
+  assert(!/\scontenteditable=/i.test(body), '編集用の属性が残っている');
+  assert(!/vscode-resource|vscode-cdn/.test(body), '本文に Webview 専用の URL が残っている');
+
+  // ブラウザで開き、Webview の外でも描画されるかを見る
+  const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
+  try {
+    const view = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    await view.goto(pathToFileURL(target).href);
+    const stats = await view.evaluate(() => ({
+      h1: document.querySelector('.ProseMirror h1')?.textContent ?? '',
+      // 書き出しの配色で描き直した図は mermaid-export-*、画面のままの図は mermaid-preview-*
+      mermaid: document.querySelectorAll('.preview svg[id^="mermaid-"]').length,
+      mermaidErrors: document.querySelectorAll('.mermaid-preview-error').length,
+      mathBlocks: document.querySelectorAll('.milkdown-code-block .preview .katex-display').length,
+      katex: document.querySelectorAll('.katex').length,
+      // 描画されずソースのまま残った mermaid / 数式ブロック
+      unrenderedSources: [...document.querySelectorAll('.milkdown-code-block-placeholder code')]
+        .map((c) => c.textContent).filter((t) => /^\s*(flowchart|graph|sequenceDiagram)|\\sum/.test(t)).length,
+      imagesLoaded: [...document.images].every((img) => img.complete && img.naturalWidth > 0),
+      images: document.images.length,
+      editingUi: document.querySelectorAll('.milkdown-block-handle, .milkdown-toolbar, .wysiwyg-menu, .frontmatter').length,
+      bodyBg: getComputedStyle(document.querySelector('.milkdown')).backgroundColor,
+    }));
+    await view.screenshot({ path: path.join(out, 'export-html.png'), fullPage: true });
+    // 段階 2（PDF 化）の下見として、ブラウザの印刷でも PDF にしておく（print.css が効くか目で見る用）
+    await view.pdf({ path: path.join(out, 'export-html.pdf'), format: 'A4', printBackground: true });
+    assert(stats.h1.includes('デモ文書'), `見出しが違う: ${JSON.stringify(stats)}`);
+    assert(stats.mermaid === mermaidBlocks && stats.mermaidErrors === 0,
+      `mermaid ブロック ${mermaidBlocks} 個がすべて図になっていない: ${JSON.stringify(stats)}`);
+    assert(stats.mathBlocks === mathBlocks, `数式ブロック ${mathBlocks} 個がすべて描画されていない: ${JSON.stringify(stats)}`);
+    assert(stats.unrenderedSources === 0, `ソースのまま残ったブロックがある: ${JSON.stringify(stats)}`);
+    assert(stats.katex > 0 && stats.images > 0 && stats.imagesLoaded, `数式か画像が出ていない: ${JSON.stringify(stats)}`);
+    assert(stats.editingUi === 0, `編集用の UI が残っている: ${JSON.stringify(stats)}`);
+    // 既定の配色（mitamama.html.colorMode = light）は、ダークテーマで編集していても白背景
+    assert(stats.bodyBg === 'rgb(255, 255, 255)', `ライトの配色になっていない: ${JSON.stringify(stats)}`);
+  } finally {
+    await browser.close();
+  }
+});
+
+check('export-pdf', 'PDF として書き出せる（PC の Edge / Chrome で印刷）', async () => {
+  // export-html と同じく、画面外のブロックが片付けられた状態から書き出す
+  const f = await openDoc('demo.md');
+  await f.locator('.ProseMirror p').last().scrollIntoViewIfNeeded();
+  await wait(6000);
+
+  const target = file('exported.pdf');
+  fs.rmSync(target, { force: true });
+  await runCommand('Mitamama: Export as PDF...');
+  const input = page.locator('.quick-input-widget input');
+  await until('保存ダイアログが出る', () => input.isVisible(), 10000);
+  await input.fill(target);
+  await key('Enter', 800);
+  // ブラウザの起動と印刷を待つ。書き込みは一度に行われるので、ファイルが現れれば完成している
+  await until('PDF が書き出される', () => fs.existsSync(target) && fs.statSync(target).size > 0, 60000);
+  await key('Escape');   // 完了通知
+  fs.copyFileSync(target, path.join(out, 'export-pdf.pdf'));   // 後から目で見られるように
+
+  const pdf = fs.readFileSync(target).toString('latin1');
+  const pages = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  assert(pdf.startsWith('%PDF-'), 'PDF ではない');
+  assert(pages >= 2, `ページ数が少なすぎる: ${pages}`);
+  // 既定の用紙は A4（595 x 842 pt 前後）
+  assert(/\/MediaBox\s*\[\s*0 0 59[45](\.\d+)? 84[12](\.\d+)?\s*\]/.test(pdf), 'A4 になっていない');
+  // 見出しが PDF のしおりになっている（--generate-pdf-document-outline）
+  assert(/\/Outlines/.test(pdf), 'しおり（/Outlines）が無い');
+});
+
+check('page-break', '改ページを入れて保存でき、PDF がその位置でページ分けされる', async () => {
+  const html = '<div style="break-before: page;"></div>';
+  fs.writeFileSync(file('break.md'), `# Break\n\nfirst page\n\n${html}\n\nsecond page\n`);
+  const f = await openDoc('break.md');
+  const markers = f.locator('.ProseMirror .page-break-marker');
+  assert((await markers.count()) === 1, '改ページの目印が出ていない');
+  assert(await markers.first().isVisible(), '改ページの目印が見えない');
+  assert(!(await activeTabDirty()), '開いただけで未保存になった');
+
+  // スラッシュメニューから末尾にもう 1 つ入れる
+  await caretAtEnd(f.locator('.ProseMirror p', { hasText: 'second page' }));
+  await key('Enter');
+  await page.keyboard.type('/page', { delay: 80 });
+  await wait(600);
+  await key('Enter', 600);
+  await page.keyboard.insertText('third page');
+  await until('2 つ目の改ページが入る', async () => (await markers.count()) === 2, 5000);
+  await f.locator('.ProseMirror').screenshot({ path: path.join(out, 'page-break.png') });
+  await wait(500);
+  await save();
+  const expected = `# Break\n\nfirst page\n\n${html}\n\nsecond page\n\n${html}\n\nthird page\n`;
+  assert(read('break.md') === expected, `保存内容が違う:\n${read('break.md')}`);
+
+  const target = file('break.pdf');
+  fs.rmSync(target, { force: true });
+  await runCommand('Mitamama: Export as PDF...');
+  const input = page.locator('.quick-input-widget input');
+  await until('保存ダイアログが出る', () => input.isVisible(), 10000);
+  await input.fill(target);
+  await key('Enter', 800);
+  await until('PDF が書き出される', () => fs.existsSync(target) && fs.statSync(target).size > 0, 60000);
+  await key('Escape');   // 完了通知
+  fs.copyFileSync(target, path.join(out, 'page-break.pdf'));
+  const pages = (fs.readFileSync(target).toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  assert(pages === 3, `3 ページになっていない: ${pages}`);
 });
 
 /** ウィンドウの中身の大きさを変える（終わったら既定の 1280x1000 に戻す）。 */
