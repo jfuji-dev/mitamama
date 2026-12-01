@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
 import { chooseExportTarget, renderExportHtml } from "../src/htmlExport";
 import { saveUploadedImage } from "../src/imageStore";
-import { findBrowser, pdfPageCss, printHtmlToPdf } from "../src/pdfExport";
+import { findBrowser, pdfPageCss, printableWidthPx, printHtmlToPdf } from "../src/pdfExport";
 import type { FromWebview, ToWebview } from "../src/messages";
 import { WysiwygEditorProvider } from "../src/wysiwygEditorProvider";
 import {
@@ -26,7 +26,12 @@ vi.mock("../src/htmlExport", () => ({
   renderExportHtml: vi.fn(),
   readExtensionStyleSheet: vi.fn(),
 }));
-vi.mock("../src/pdfExport", () => ({ findBrowser: vi.fn(), pdfPageCss: vi.fn(), printHtmlToPdf: vi.fn() }));
+vi.mock("../src/pdfExport", () => ({
+  findBrowser: vi.fn(),
+  pdfPageCss: vi.fn(),
+  printableWidthPx: vi.fn(),
+  printHtmlToPdf: vi.fn(),
+}));
 
 /** VSCode の TextDocument の代わり。applyEdit で本文を書き換え、変更イベントを発火する。 */
 function createDocument(fsPath: string, initialText: string, eol: "\n" | "\r\n" = "\n") {
@@ -467,6 +472,7 @@ describe("HTML / PDF として書き出す", () => {
     vi.mocked(renderExportHtml).mockResolvedValue("<html>doc</html>");
     vi.mocked(findBrowser).mockReturnValue("C:/Edge/msedge.exe");
     vi.mocked(pdfPageCss).mockReturnValue("@page { size: A4; }");
+    vi.mocked(printableWidthPx).mockImplementation((pageSize) => (pageSize === "Letter" ? 702 : 680));
     vi.mocked(printHtmlToPdf).mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
     // 書き込み先は架空のパスなので、実ファイルには書かない
     workspace.fs.writeFile.mockImplementation(async () => {});
@@ -535,6 +541,20 @@ describe("HTML / PDF として書き出す", () => {
       .mock.calls.map(([message]) => message)
       .filter((message) => message.type === "requestExportSnapshot");
     expect(requests.map((message) => "colorMode" in message && message.colorMode)).toEqual(["light", "dark"]);
+  });
+
+  it("印刷したときの本文の幅を、PDF の用紙サイズから Webview に伝える（HTML でも同じ）", async () => {
+    __setConfig("mitamama.pdf.pageSize", "Letter");
+    vi.mocked(chooseExportTarget).mockResolvedValue(Uri.file("/workspace/docs/readme.html") as unknown as vscode.Uri);
+    const ctx = setup();
+
+    const html = await startExport(ctx, "html");
+    await ctx.send({ type: "exportSnapshot", requestId: html.requestId, snapshot });
+    await html.done;
+
+    expect(printableWidthPx).toHaveBeenCalledWith("Letter");
+    const request = ctx.posted.find((message) => message.type === "requestExportSnapshot");
+    expect(request && "printWidth" in request && request.printWidth).toBe(702);
   });
 
   it("PDF: ブラウザが見つからなければ、保存先を選ばせる前に案内し、HTML での書き出しに切り替えられる", async () => {

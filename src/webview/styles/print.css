@@ -137,6 +137,15 @@
     width: auto;
   }
 
+  /*
+   * 紙面の幅からはみ出すブロック数式は、書き出し時に測った倍率（--print-zoom）で縮める
+   * （features/exportFormulaZoom.ts。#21）。紙ではスクロールできず、右端が切れるため。
+   * transform: scale() ではなく zoom にするのは、高さも一緒に縮めて前後に余白を残さないため。
+   */
+  #app .milkdown .katex-display {
+    zoom: var(--print-zoom, 1);
+  }
+
   @page {
     margin: 1.5cm;
   }

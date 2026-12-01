@@ -73,6 +73,24 @@ export function pdfPageCss(pageSize: PdfPageSize): string {
   return `@page { size: ${pageSize}; }`;
 }
 
+/** 用紙の幅（mm）。 */
+const PAGE_WIDTH_MM: Record<PdfPageSize, number> = {
+  A4: 210,
+  Letter: 215.9,
+};
+
+/** 左右それぞれの余白（mm）。webview/styles/print.css の `@page { margin: 1.5cm; }` と揃える。 */
+const PAGE_MARGIN_MM = 15;
+
+/**
+ * 印刷したときの本文の幅（CSS px）。紙面からはみ出すブロック数式を縮める倍率の計算に使う
+ * （webview/features/exportSnapshot.ts）。A4 で約 680px、Letter で約 703px。
+ */
+export function printableWidthPx(pageSize: PdfPageSize): number {
+  const mm = PAGE_WIDTH_MM[pageSize] - PAGE_MARGIN_MM * 2;
+  return Math.floor((mm * 96) / 25.4);
+}
+
 /** ブラウザに渡す引数。 */
 export function browserArgs(options: { htmlPath: string; pdfPath: string; profileDir: string }): string[] {
   return [

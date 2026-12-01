@@ -7,6 +7,7 @@ import type { CodePreviewRenderer } from "../editor";
 import { applyColorModeToBody, applyPaletteToStyle, exportPalette } from "../exportPalette";
 import { sanitizeSvg } from "../sanitizeSvg";
 import { exportCodeHighlightCss, renderCodeBlockForExport } from "./exportCodeBlock";
+import { markFormulasInDetachedClone } from "./exportFormulaZoom";
 import { isMermaidLanguage, renderMermaidForExport } from "./mermaid";
 
 /**
@@ -29,8 +30,10 @@ export async function createExportSnapshot(options: {
   renderPreview: CodePreviewRenderer | undefined;
   codeLanguages: readonly LanguageDescription[];
   colorMode: ExportColorMode;
+  /** 印刷したときの本文の幅（CSS px）。はみ出すブロック数式に縮める倍率を書き込む（features/exportFormulaZoom.ts）。 */
+  printWidth: number;
 }): Promise<ExportSnapshot> {
-  const { root, withView, renderPreview, codeLanguages, colorMode } = options;
+  const { root, withView, renderPreview, codeLanguages, colorMode, printWidth } = options;
   // "light" / "dark" のときは、本文の配色（--vscode-* 変数）を配色表の値で上書きし、
   // 色が SVG に焼き込まれている mermaid 図は画面内のものも含めて同じ表の色で描き直す。
   const palette = exportPalette(colorMode);
@@ -48,6 +51,7 @@ export async function createExportSnapshot(options: {
     rerender: palette ? (info) => isMermaidLanguage(info.language) : undefined,
     renderCode: (info) => renderCodeBlockForExport(document, info.source, info.language, codeLanguages),
   });
+  await markFormulasInDetachedClone(clone, printWidth, root.clientWidth);
   const htmlStyle = document.documentElement.getAttribute("style") ?? "";
   const bodyAttributes = Object.fromEntries(
     Array.from(document.body.attributes, (attr) => [attr.name, attr.value]),

@@ -40,8 +40,10 @@ export type ToWebview =
   /**
    * 描画済みの本文を書き出し用に取り出させる。応答は exportSnapshot / exportSnapshotError。
    * colorMode が "editor" 以外なら、その配色にしたもの（mermaid も描き直す）を返す。
+   * printWidth は印刷したときの本文の幅（CSS px）。紙面からはみ出すブロック数式に、
+   * 印刷時に縮める倍率を書き込むのに使う。
    */
-  | { type: "requestExportSnapshot"; requestId: string; colorMode: ExportColorMode };
+  | { type: "requestExportSnapshot"; requestId: string; colorMode: ExportColorMode; printWidth: number };
 
 /** 書き出しの形式。 */
 export type ExportFormat = "html" | "pdf";

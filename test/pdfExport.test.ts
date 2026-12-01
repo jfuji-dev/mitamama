@@ -1,7 +1,14 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { browserArgs, browserCandidates, findBrowser, pdfPageCss, printHtmlToPdf } from "../src/pdfExport";
+import {
+  browserArgs,
+  browserCandidates,
+  findBrowser,
+  pdfPageCss,
+  printableWidthPx,
+  printHtmlToPdf,
+} from "../src/pdfExport";
 
 describe("browserCandidates", () => {
   it("Windows: Program Files（x86 / 64bit）とユーザー単位のインストール先で、Edge を先に探す", () => {
@@ -73,6 +80,14 @@ describe("browserArgs", () => {
 describe("pdfPageCss", () => {
   it("用紙サイズを @page に入れる", () => {
     expect(pdfPageCss("Letter")).toBe("@page { size: Letter; }");
+  });
+});
+
+describe("printableWidthPx", () => {
+  it("用紙の幅から左右の余白（1.5cm ずつ）を引いた幅を CSS px で返す", () => {
+    // A4: 210mm - 30mm = 180mm、Letter: 215.9mm - 30mm = 185.9mm（96px = 1in = 25.4mm）
+    expect(printableWidthPx("A4")).toBe(680);
+    expect(printableWidthPx("Letter")).toBe(702);
   });
 });
 
