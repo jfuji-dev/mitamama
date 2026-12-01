@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Fix: images on their own line are no longer cut off on the left and right when the editor gets narrower or when exported to PDF / HTML. Images taller than a page now fit on one page in PDF ([#18](https://github.com/jfuji-dev/mitamama/issues/18))
+- Fix: long inline code without spaces (hashes, URLs, paths) in table cells now wraps instead of being cut off ([#19](https://github.com/jfuji-dev/mitamama/issues/19))
+- Fix: small images on their own line (badges, icons) are shown at their actual size instead of being enlarged. The caption button now appears to the right of the image, and the image resize handle is removed (the size was never saved) ([#20](https://github.com/jfuji-dev/mitamama/issues/20))
+- Fix: block math wider than the page is scaled down to fit in PDF and printing instead of being cut off ([#21](https://github.com/jfuji-dev/mitamama/issues/21))
+- Fix: Mermaid diagrams taller than a page are scaled down to fit on one page in PDF and printing ([#22](https://github.com/jfuji-dev/mitamama/issues/22))
+
 ## 0.2.0
 
 - New: export the document as a single self-contained HTML file (Command Palette "Mitamama: Export as HTML..." or the settings menu). Mermaid diagrams, math and local images are embedded
