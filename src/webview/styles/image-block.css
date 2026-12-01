@@ -23,3 +23,34 @@
 #app .milkdown .milkdown-image-block .image-resize-handle {
   display: none;
 }
+
+/*
+ * Crepe は img に min-height: 100px を付けているため、小さい画像は縦横比のまま
+ * 引き伸ばされていた（90×20 のバッジが 450×100、16×16 のアイコンが 100×100。#20）。
+ * 実寸より大きくはしない。
+ */
+#app .milkdown .milkdown-image-block > .image-wrapper img {
+  min-height: 0;
+}
+
+/*
+ * Crepe の枠（.image-wrapper）は width: fit-content; min-width: 100px で、中身の幅に
+ * 合わせる。viewBox だけで width / height を持たない SVG は中身の幅が決まらないので、
+ * 上の min-height を外すと最小幅の 100px まで縮んでしまう。枠を本文の幅いっぱいにして、
+ * 画像は中央に置く（枠は display: flex; justify-content: center）。
+ */
+#app .milkdown .milkdown-image-block > .image-wrapper {
+  width: 100%;
+}
+
+/*
+ * 最低の高さは、画像に重ねて出す操作ボタン（右上のキャプション切り替え、32px）を
+ * 収めるためのものだった。高さを外すと小さい画像では収まらないので、ボタンを画像の
+ * 右外側に出す。本文の右の余白は最小でも 48px（theme.css の .ProseMirror の padding）で、
+ * 間隔 8px + ボタン 32px が収まる。
+ */
+#app .milkdown .milkdown-image-block .image-wrapper .operation {
+  top: 0;
+  right: auto;
+  left: calc(100% + 8px);
+}
