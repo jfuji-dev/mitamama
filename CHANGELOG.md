@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - Fix: images on their own line are no longer cut off on the left and right when the editor gets narrower or when exported to PDF / HTML. Images taller than a page now fit on one page in PDF ([#18](https://github.com/jfuji-dev/mitamama/issues/18))
 - Fix: long inline code without spaces (hashes, URLs, paths) in table cells now wraps instead of being cut off ([#19](https://github.com/jfuji-dev/mitamama/issues/19))
