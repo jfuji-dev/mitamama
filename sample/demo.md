@@ -224,6 +224,88 @@ flowchart TB
     ServiceC -.-> Tracing
 ```
 
+## 改ページ
+
+PDF に書き出したり印刷したりするときに、好きな位置でページを区切れます。
+スラッシュメニューの「改ページ」から入れるか、`<div style="break-before: page;"></div>` を
+1 行に単独で書きます。エディタでは区切りの目印として表示されます。
+
+この下に改ページを入れてあるので、PDF では次の見出しから新しいページになります。
+
+<div style="break-before: page;"></div>
+
+## 表示幅・印刷の確認用（長いデータ）
+
+エディタの幅を変えたときや、HTML / PDF に書き出したときに、はみ出したり見切れたり
+しないかを確かめるためのデータです。
+
+### 大きな画像
+
+![横長の大きな画像（1920 × 1080）](./img/wide.svg)
+
+本文の幅に合わせて縦横比のまま縮みます。エディタを狭めても、PDF に書き出しても、
+四辺の赤い枠が見えていれば見切れていません。
+
+### 縦に長い画像
+
+![縦に長い画像（600 × 2400）](./img/tall.svg)
+
+PDF では 1 ページの高さに収まるよう縮みます。
+
+### 小さい画像と、横に極端に長い画像
+
+![build passing](./img/badge.svg)
+
+バッジのような小さい画像は、引き伸ばさずに実寸で表示します。
+
+![横に極端に長いバナー（2000 × 120）](./img/banner.svg)
+
+### 表の中の長いコード
+
+空白を含まないコードも、セルの幅で折り返されます。
+
+| 種類     | 値                                                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| ハッシュ | `sha256:3f7a9c2b8e1d4f6a0b5c7e9d2f4a6b8c0d1e3f5a7b9c2d4e6f8a0b1c3d5e7f9a`                           |
+| URL      | `https://example.com/very/long/path/to/some/resource/that/does/not/break/easily/index.html?query=1` |
+| パス     | `C:\Users\someone\AppData\Local\Programs\Microsoft VS Code\resources\app\extensions`                |
+
+### 長い数式
+
+画面では横にスクロールでき、PDF では紙面の幅に収まるよう縮みます。
+
+$$
+e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \frac{x^4}{4!} + \frac{x^5}{5!} + \frac{x^6}{6!} + \frac{x^7}{7!} + \frac{x^8}{8!} + \frac{x^9}{9!} + \frac{x^{10}}{10!} + \frac{x^{11}}{11!} + \frac{x^{12}}{12!} + \frac{x^{13}}{13!} + \frac{x^{14}}{14!} + \frac{x^{15}}{15!} + \frac{x^{16}}{16!} + \frac{x^{17}}{17!} + \frac{x^{18}}{18!} + \frac{x^{19}}{19!} + \frac{x^{20}}{20!} + \cdots
+$$
+
+### 縦に長い mermaid 図
+
+PDF では 1 ページに収まるよう縮みます。
+
+```mermaid
+flowchart TD
+    Start([リリース作業の開始]) --> Branch[リリースブランチを作る]
+    Branch --> Version[バージョン番号を上げる]
+    Version --> Changelog[CHANGELOG を書く]
+    Changelog --> Lint[静的解析]
+    Lint --> Unit[ユニットテスト]
+    Unit --> Build[本番ビルド]
+    Build --> Smoke[スモークテスト]
+    Smoke --> Ok{すべて通ったか？}
+    Ok -- いいえ --> Fix[直して再実行]
+    Fix --> Lint
+    Ok -- はい --> Review[レビューを依頼]
+    Review --> Approve{承認されたか？}
+    Approve -- いいえ --> Fix
+    Approve -- はい --> Merge[main にマージ]
+    Merge --> Tag[タグを打つ]
+    Tag --> Package[パッケージを作る]
+    Package --> Publish[公開する]
+    Publish --> Announce[リリースノートを公開]
+    Announce --> Monitor[問い合わせ・不具合報告を見守る]
+    Monitor --> End([完了])
+```
+
 ## 記法の正規化の確認用
 
 WYSIWYG は Markdown → ProseMirror → Markdown を往復するため、最初に編集すると
