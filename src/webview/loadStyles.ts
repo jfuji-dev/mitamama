@@ -27,6 +27,7 @@ import "./styles/github.css";
 import "./styles/code-preview-block.css";
 import "./styles/code-block-tools.css";
 import "./styles/frontmatter.css";
+import "./styles/image-block.css";
 import "./styles/copy-feedback.css";
 import "./styles/diff.css";
 import "./styles/menu.css";

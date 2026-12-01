@@ -18,7 +18,7 @@ import {
 } from "./config";
 import { getLfText } from "./documentText";
 import { chooseExportTarget, readExtensionStyleSheet, renderExportHtml } from "./htmlExport";
-import { findBrowser, pdfPageCss, printHtmlToPdf } from "./pdfExport";
+import { findBrowser, pdfPageCss, printableWidthPx, printHtmlToPdf } from "./pdfExport";
 import { saveUploadedImage } from "./imageStore";
 import type { ExportFormat, ExportSnapshot, FromWebview, FromWebviewOf, ToWebview } from "./messages";
 import type { MermaidPreviewManager } from "./mermaidPreviewPanel";
@@ -118,7 +118,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
       string,
       { resolve: (snapshot: ExportSnapshot) => void; reject: (error: Error) => void }
     >();
-    const requestSnapshot = (colorMode: ExportColorMode): Promise<ExportSnapshot> =>
+    const requestSnapshot = (colorMode: ExportColorMode, printWidth: number): Promise<ExportSnapshot> =>
       new Promise<ExportSnapshot>((resolve, reject) => {
         const requestId = randomUUID();
         const timer = setTimeout(() => {
@@ -135,7 +135,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
             reject(error);
           },
         });
-        this.postMessage(panel, { type: "requestExportSnapshot", requestId, colorMode });
+        this.postMessage(panel, { type: "requestExportSnapshot", requestId, colorMode, printWidth });
       });
 
     this.panels.set(panel, { getDocument, requestSnapshot });
@@ -329,7 +329,11 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
         },
         async () => {
           // 画面外の mermaid 図を描き直すぶん、ここで時間がかかることがある。
-          const snapshot = await attached.requestSnapshot(getExportColorMode(format));
+          // HTML も、利用者がブラウザから印刷するときに備えて PDF の用紙サイズを基準にする。
+          const snapshot = await attached.requestSnapshot(
+            getExportColorMode(format),
+            printableWidthPx(pdfSettings.pageSize),
+          );
           const html = await renderExportHtml({
             documentUri,
             snapshot,
@@ -431,7 +435,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
 /** パネルごとに覚えておく、同期中の文書と書き出し用の本文の取り出し方。 */
 interface AttachedPanel {
   getDocument: () => vscode.TextDocument;
-  requestSnapshot: (colorMode: ExportColorMode) => Promise<ExportSnapshot>;
+  requestSnapshot: (colorMode: ExportColorMode, printWidth: number) => Promise<ExportSnapshot>;
 }
 
 /**

@@ -125,6 +125,36 @@
     break-inside: avoid;
   }
 
+  /*
+   * 1 ページより高い要素には break-inside: avoid が効かず、ページの境目で切れる。
+   * 画像は縦横比のまま 1 ページの高さに収める（#18）。印刷時の 100vh は用紙の
+   * 印刷領域の高さなので、用紙サイズ（mitamama.pdf.pageSize）にも追従する。
+   * 2em は行の高さの端数などで 1 ページをわずかに超えないための余裕。
+   * 文中・表の中の画像（.milkdown-image-inline）も対象にする。
+   */
+  #app .milkdown .ProseMirror img {
+    max-height: calc(100vh - 2em);
+    width: auto;
+  }
+
+  /*
+   * 紙面の幅からはみ出すブロック数式は、書き出し時に測った倍率（--print-zoom）で縮める
+   * （features/exportFormulaZoom.ts。#21）。紙ではスクロールできず、右端が切れるため。
+   * transform: scale() ではなく zoom にするのは、高さも一緒に縮めて前後に余白を残さないため。
+   */
+  #app .milkdown .katex-display {
+    zoom: var(--print-zoom, 1);
+  }
+
+  /*
+   * mermaid の図は幅が本文までに制限され（useMaxWidth）、横に長い図は縦横比のまま縮む。
+   * 縦に長い図も同じく 1 ページの高さまでに縮め、ページの境目で切れないようにする（#22）。
+   * 縮んで読めないときは、図を分けるか向きを変えてもらう方針。
+   */
+  #app .milkdown .milkdown-code-block .preview-panel .preview svg {
+    max-height: calc(100vh - 2em);
+  }
+
   @page {
     margin: 1.5cm;
   }

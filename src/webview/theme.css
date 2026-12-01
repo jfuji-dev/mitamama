@@ -170,6 +170,16 @@ body {
 }
 
 /*
+ * 表は prosemirror-tables の tables.css で table-layout: fixed; overflow: hidden なので、
+ * 列幅を超えた中身は表の端で切り取られる。インラインコードは white-space: break-spaces で
+ * 空白でしか折り返さず、ハッシュ・URL・パスのように空白のない文字列が見切れていた（#19）。
+ * セル内のインラインコードだけ、どこでも折り返せるようにする。
+ */
+#app .milkdown .milkdown-table-block :is(td, th) code {
+  overflow-wrap: anywhere;
+}
+
+/*
  * 脚注 (footnote_definition, dl[data-type="footnote_definition"]) は
  * Markdown 上どこに書かれていても構文的にはその場でパースされるが、
  * GitHub 等の慣習に合わせて見た目は常に文書の一番下にまとめて表示する。

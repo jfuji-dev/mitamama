@@ -183,6 +183,7 @@ onHostMessage((message) => {
         renderPreview: editor.getCodePreviewRenderer(),
         codeLanguages: editor.getCodeLanguages(),
         colorMode: message.colorMode,
+        printWidth: message.printWidth,
       }).then(
         (snapshot) => postToHost({ type: "exportSnapshot", requestId, snapshot }),
         (error: unknown) =>

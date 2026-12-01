@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e3a8a"/>
+      <stop offset="0.5" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#g)"/>
+  <rect x="6" y="6" width="1908" height="1068" fill="none" stroke="#ef4444" stroke-width="12"/>
+  <text x="960.0" y="540.0" fill="#ffffff" font-family="sans-serif" font-size="96" text-anchor="middle" dominant-baseline="middle">1920 × 1080</text>
+  <text x="960.0" y="655.2" fill="#ffffff" font-family="sans-serif" font-size="48" text-anchor="middle" dominant-baseline="middle">四辺の赤い枠が見えていれば見切れていない</text>
+</svg>
