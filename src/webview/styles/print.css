@@ -146,6 +146,15 @@
     zoom: var(--print-zoom, 1);
   }
 
+  /*
+   * mermaid の図は幅が本文までに制限され（useMaxWidth）、横に長い図は縦横比のまま縮む。
+   * 縦に長い図も同じく 1 ページの高さまでに縮め、ページの境目で切れないようにする（#22）。
+   * 縮んで読めないときは、図を分けるか向きを変えてもらう方針。
+   */
+  #app .milkdown .milkdown-code-block .preview-panel .preview svg {
+    max-height: calc(100vh - 2em);
+  }
+
   @page {
     margin: 1.5cm;
   }
