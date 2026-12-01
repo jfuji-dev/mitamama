@@ -329,7 +329,7 @@
     "remark-frontmatter": "^5.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.2",
+    "@types/node": "^22.20.7",
     "@types/vscode": "~1.90.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
