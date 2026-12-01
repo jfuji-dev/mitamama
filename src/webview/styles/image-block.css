@@ -1,0 +1,25 @@
+/*
+ * 単独行の画像（Crepe の画像ブロック）の表示倍率。
+ *
+ * Crepe（@milkdown/components の image-block）は、画像を読み込んだ瞬間の本文の幅から
+ * 高さを計算し、`<img style="height: 463.5px">` のように px で直接書き込む。再計算は
+ * 読み込み時だけで、そのあと本文の幅が変わっても（ペインを狭める、PDF に書き出す等）
+ * 高さは変わらない。CSS は `max-width: 100%; object-fit: cover` なので、幅だけが縮むと
+ * 縦横比のずれが「はみ出た左右を切る」形で吸収され、画像の左右が見切れていた（#18）。
+ *
+ * 書き込まれた高さは使わず、幅に合わせて縦横比のまま縮める。この style は書き出しの
+ * スナップショットにも残るので、HTML / PDF にもここが効く。
+ */
+#app .milkdown .milkdown-image-block > .image-wrapper img {
+  height: auto !important;
+  object-fit: contain;
+}
+
+/*
+ * リサイズハンドルは img の style.height を書き換えて大きさを変える仕組みなので、
+ * 上の指定で効かなくなる。リサイズ比率はもともと Markdown に保存しておらず、
+ * 開き直すと元に戻る（features/imageBlock.ts）ので、ハンドルごと隠す。
+ */
+#app .milkdown .milkdown-image-block .image-resize-handle {
+  display: none;
+}

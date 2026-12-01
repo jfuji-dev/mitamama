@@ -125,6 +125,18 @@
     break-inside: avoid;
   }
 
+  /*
+   * 1 ページより高い要素には break-inside: avoid が効かず、ページの境目で切れる。
+   * 画像は縦横比のまま 1 ページの高さに収める（#18）。印刷時の 100vh は用紙の
+   * 印刷領域の高さなので、用紙サイズ（mitamama.pdf.pageSize）にも追従する。
+   * 2em は行の高さの端数などで 1 ページをわずかに超えないための余裕。
+   * 文中・表の中の画像（.milkdown-image-inline）も対象にする。
+   */
+  #app .milkdown .ProseMirror img {
+    max-height: calc(100vh - 2em);
+    width: auto;
+  }
+
   @page {
     margin: 1.5cm;
   }
