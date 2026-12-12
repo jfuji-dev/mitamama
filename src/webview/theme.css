@@ -170,6 +170,20 @@ body {
 }
 
 /*
+ * 水平線。Crepe は --crepe-color-outline（枠線用の控えめな色）をさらに 80% 透過していて、
+ * ほとんど見えない（#17）。純正の Markdown プレビュー（黒 / 白の 18%）と同じ考え方で、
+ * 本文色を薄めて使う。テーマの色（--vscode-textSeparator-foreground）は、背景とほぼ同じ色を
+ * 入れているテーマがあるので使わない。
+ */
+#app .milkdown .ProseMirror hr {
+  background-color: color-mix(in srgb, var(--crepe-color-on-background) 25%, transparent);
+}
+/* 選択中は、濃くした通常時と見分けがつくように強調色にする（画像の選択枠と同じ色） */
+#app .milkdown .ProseMirror hr.ProseMirror-selectednode {
+  background-color: var(--crepe-color-primary);
+}
+
+/*
  * 表は prosemirror-tables の tables.css で table-layout: fixed; overflow: hidden なので、
  * 列幅を超えた中身は表の端で切り取られる。インラインコードは white-space: break-spaces で
  * 空白でしか折り返さず、ハッシュ・URL・パスのように空白のない文字列が見切れていた（#19）。
