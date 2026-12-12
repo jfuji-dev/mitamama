@@ -200,6 +200,16 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 6px;
+  /* 表の行・列のハンドル（z-index 50〜100）より上に出す */
+  z-index: 101;
+}
+/*
+ * 編集欄は数式の下の行に重なって出るので、数式から編集欄へマウスを動かすと、その行の
+ * ブロックハンドル（「＋」とドラッグ）が編集欄の左に重なり、入力する場所を隠してしまう。
+ * 編集欄が出ている間は隠す。
+ */
+#app .milkdown:has(.milkdown-latex-inline-edit[data-show="true"]) .milkdown-block-handle {
+  visibility: hidden;
 }
 /*
  * 入力欄も .ProseMirror なので、本文用の余白（左右 48〜88px・下 40vh）と最小の高さが効いて、
