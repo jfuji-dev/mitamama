@@ -18,6 +18,7 @@ import { createOverviewRuler, navigateDiff } from "./features/diffView";
 import { createExportSnapshot } from "./features/exportSnapshot";
 import { enableFootnoteNavigation } from "./features/footnote";
 import { rejectImageUpload, resolveImageUpload } from "./features/imageUpload";
+import { enableLinkInputShortcuts } from "./features/inputShortcuts";
 import { enableLinkOpening } from "./features/links";
 import {
   configureLoadedMermaidSettings,
@@ -116,6 +117,9 @@ enableCodeCopyFeedback(root);
 enableLinkOpening((href) => {
   postToHost({ type: "openLink", href });
 });
+
+// リンクの URL 入力欄でコピー・貼り付けなどのショートカットを使えるようにする。
+enableLinkInputShortcuts(root);
 
 // mermaid 図の右クリックメニュー（図を別タブで開く / ソースをコピー）。
 enableMermaidContextMenu(root, editor.withView);

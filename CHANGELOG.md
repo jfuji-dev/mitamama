@@ -12,6 +12,7 @@
 - Fix: horizontal rules (`---`) are now clearly visible in every color theme ([#17](https://github.com/jfuji-dev/mitamama/issues/17))
 - Fix: table columns are sized to their content instead of all being the same width. Tables wider than the editor scroll sideways, and are scaled down to fit the page in PDF and printing ([#26](https://github.com/jfuji-dev/mitamama/issues/26))
 - Fix: the copy, edit and remove icons in the link tooltip are no longer almost invisible ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
+- Fix: copy, cut, paste and select all (`Cmd/Ctrl+C` etc.) now work in the link URL field
 - Fix: removing a link now always removes the whole link, even if only part of it is selected or it contains bold text. Double-clicking the toolbar link button no longer opens the URL field, and clearing the URL removes the link instead of leaving `[text]()` ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
 
 ## 0.2.1
