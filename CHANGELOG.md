@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New: H1–H6 buttons in the selection toolbar change the heading level without losing the text ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
+- Fix: typing `#` at the start of an existing heading now sets that level instead of adding to the current one (`# ` makes it H1) ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
+- Fix: selection toolbar icons are easier to see ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
+- Fix: horizontal rules (`---`) are now clearly visible in every color theme ([#17](https://github.com/jfuji-dev/mitamama/issues/17))
+- Fix: table columns are sized to their content instead of all being the same width. Tables wider than the editor scroll sideways, and are scaled down to fit the page in PDF and printing ([#26](https://github.com/jfuji-dev/mitamama/issues/26))
+- Fix: the copy, edit and remove icons in the link tooltip are no longer almost invisible ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
+- Fix: removing a link now always removes the whole link, even if only part of it is selected or it contains bold text. Double-clicking the toolbar link button no longer opens the URL field, and clearing the URL removes the link instead of leaving `[text]()` ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
+
 ## 0.2.1
 
 - Fix: images on their own line are no longer cut off on the left and right when the editor gets narrower or when exported to PDF / HTML. Images taller than a page now fit on one page in PDF ([#18](https://github.com/jfuji-dev/mitamama/issues/18))

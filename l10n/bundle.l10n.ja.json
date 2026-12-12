@@ -1,5 +1,10 @@
 {
   "Page break": "改ページ",
+  "Heading {0}": "見出し {0}",
+  "Copy link": "リンクをコピー",
+  "Edit link": "リンクを編集",
+  "Remove link": "リンクを解除",
+  "Paste link (empty to remove)": "URL を貼り付け（空で解除）",
   "Enter a folder.": "フォルダを入力してください",
   "Enter a path relative to the Markdown file.": "Markdown ファイルからの相対パスを指定してください",
   "Paths containing '..' are not allowed.": "'..' を含む相対パスは指定できません",

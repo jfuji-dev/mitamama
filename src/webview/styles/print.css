@@ -139,11 +139,28 @@
 
   /*
    * 紙面の幅からはみ出すブロック数式は、書き出し時に測った倍率（--print-zoom）で縮める
-   * （features/exportFormulaZoom.ts。#21）。紙ではスクロールできず、右端が切れるため。
+   * （features/exportPrintZoom.ts。#21）。紙ではスクロールできず、右端が切れるため。
    * transform: scale() ではなく zoom にするのは、高さも一緒に縮めて前後に余白を残さないため。
    */
   #app .milkdown .katex-display {
     zoom: var(--print-zoom, 1);
+  }
+
+  /*
+   * 列の多い表も同じく縮める（#26）。画面では表の中で横スクロールするが（theme.css）、
+   * 紙ではスクロールできないため。
+   */
+  #app .milkdown .milkdown-table-block table {
+    zoom: var(--print-zoom, 1);
+  }
+  #app .milkdown .milkdown-table-block .table-wrapper {
+    overflow-x: visible;
+  }
+  /* 編集用のハンドルのために広げた左右のゆとり（theme.css）は、紙面では要らない */
+  #app .milkdown .milkdown-table-block > div {
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow-x: visible;
   }
 
   /*

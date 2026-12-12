@@ -4,7 +4,7 @@ import { Crepe } from "@milkdown/crepe";
 import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
 import { Selection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { remarkPreserveEmptyLinePlugin } from "@milkdown/kit/preset/commonmark";
+import { remarkPreserveEmptyLinePlugin, wrapInHeadingInputRule } from "@milkdown/kit/preset/commonmark";
 import { replaceAll } from "@milkdown/kit/utils";
 import { codeBlockConfig } from "@milkdown/kit/component/code-block";
 import { keepFocusedSourceEditorOpen } from "./codeBlockDom";
@@ -23,8 +23,10 @@ import {
   insertFrontmatter,
   remarkFrontmatterPlugin,
 } from "./features/frontmatter";
+import { addHeadingToolbarItems, headingLevelInputRule } from "./features/headingLevel";
 import { imageBlockSchemaWithAlt } from "./features/imageBlock";
 import { uploadImageFile } from "./features/imageUpload";
+import { configureLinkRemoval, emptyLinkRemovalPlugin, stableLinkTooltipPlugin } from "./features/linkRemoval";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
 import { insertMermaidBlock, renderMermaidPreview } from "./features/mermaid";
 import { insertPageBreak, pageBreakSchema, remarkPageBreakPlugin } from "./features/pageBreak";
@@ -129,6 +131,9 @@ export async function createMarkdownEditor(options: {
           });
         },
       },
+      [Crepe.Feature.Toolbar]: {
+        buildToolbar: addHeadingToolbarItems,
+      },
       [Crepe.Feature.CodeMirror]: {
         renderPreview: renderMermaidPreview,
         // 既定はコード編集後に見るものが多い ("読み取り専用のときだけプレビュー")
@@ -163,6 +168,13 @@ export async function createMarkdownEditor(options: {
   // 改ページの HTML（`<div style="break-before: page;"></div>`）。
   crepe.editor.use(remarkPageBreakPlugin);
   crepe.editor.use(pageBreakSchema);
+  // 行頭の `#` を、打った数のままのレベルにする（features/headingLevel.ts）。
+  void crepe.editor.remove(wrapInHeadingInputRule);
+  crepe.editor.use(headingLevelInputRule);
+  // リンクの解除・編集をリンク全体に効かせる（features/linkRemoval.ts）。
+  crepe.editor.config(configureLinkRemoval);
+  crepe.editor.use(emptyLinkRemovalPlugin);
+  crepe.editor.use(stableLinkTooltipPlugin);
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));
