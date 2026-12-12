@@ -25,6 +25,7 @@ import {
 } from "./features/frontmatter";
 import { imageBlockSchemaWithAlt } from "./features/imageBlock";
 import { uploadImageFile } from "./features/imageUpload";
+import { configureLinkRemoval, emptyLinkRemovalPlugin, stableLinkTooltipPlugin } from "./features/linkRemoval";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
 import { insertMermaidBlock, renderMermaidPreview } from "./features/mermaid";
 import { insertPageBreak, pageBreakSchema, remarkPageBreakPlugin } from "./features/pageBreak";
@@ -163,6 +164,10 @@ export async function createMarkdownEditor(options: {
   // 改ページの HTML（`<div style="break-before: page;"></div>`）。
   crepe.editor.use(remarkPageBreakPlugin);
   crepe.editor.use(pageBreakSchema);
+  // リンクの解除・編集をリンク全体に効かせる（features/linkRemoval.ts）。
+  crepe.editor.config(configureLinkRemoval);
+  crepe.editor.use(emptyLinkRemovalPlugin);
+  crepe.editor.use(stableLinkTooltipPlugin);
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));

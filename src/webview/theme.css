@@ -184,6 +184,15 @@ body {
 }
 
 /*
+ * リンクのツールチップ（コピー・編集・解除）と URL 入力欄の確定ボタンのアイコン。
+ * Crepe は枠線用の --crepe-color-outline で塗るので背景に埋もれ、解除ボタンに気付けない（#28）。
+ */
+#app .milkdown :is(.link-preview, .link-edit) > .button > svg {
+  color: var(--crepe-color-on-surface-variant);
+  fill: var(--crepe-color-on-surface-variant);
+}
+
+/*
  * 表の列幅を内容に合わせる（#26）。prosemirror-tables の tables.css は table-layout: fixed で、
  * 中身に関係なく全列が同じ幅になる。内容に合わせると列の多い表は本文の幅を超えるので、
  * ページ全体ではなく表の中だけを横スクロールさせる。印刷では縮めて収める（styles/print.css）。
