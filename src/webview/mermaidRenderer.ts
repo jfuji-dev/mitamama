@@ -4,11 +4,9 @@ import { sanitizeSvg } from "./sanitizeSvg";
 import mermaid from "mermaid";
 import {
   DEFAULT_MERMAID_COLOR_MODE,
-  DEFAULT_MERMAID_COPY_THEME,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
   type MermaidColorMode,
-  type MermaidCopyTheme,
   type MermaidLayout,
   type MermaidLook,
 } from "../previewStyles";
@@ -83,25 +81,13 @@ function buildMermaidInitOptions(
   };
 }
 
-/**
- * コピー用画像の配色と背景色。"editor" は画面の図の配色（mermaidColorMode）のまま、それ以外は VSCode の
- * テーマに依存しない mermaid 組み込みのテーマを使う。
- */
-function resolveCopyAppearance(copyTheme: MermaidCopyTheme) {
-  switch (copyTheme) {
-    case "light":
-      return { overrides: { theme: "default" as const, themeVariables: {} }, background: "#ffffff" };
-    case "dark":
-      return { overrides: { theme: "dark" as const, themeVariables: {} }, background: "#1f1f1f" };
-    case "editor":
-      return {
-        overrides: {},
-        background:
-          exportPalette(currentColorMode)?.["--vscode-editor-background"] ??
-          resolveCssColor(["--vscode-editor-background"]) ??
-          "#ffffff",
-      };
-  }
+/** コピー用画像の背景色。画面の図の背景（固定した配色の背景か、エディタの背景）と同じにする。 */
+function resolveCopyBackground(): string {
+  return (
+    exportPalette(currentColorMode)?.["--vscode-editor-background"] ??
+    resolveCssColor(["--vscode-editor-background"]) ??
+    "#ffffff"
+  );
 }
 
 /** 直近に configureMermaidLook へ渡された look/layout/colorMode。renderMermaidForCopy が一時的な再初期化に使う。 */
@@ -435,8 +421,8 @@ export function renderMermaidWithThemeVariables(
 }
 
 /**
- * 「画像としてコピー」専用: 同じ mermaid ソースを、一時的に htmlLabels: false と
- * コピー用の配色（copyTheme）へ切り替えて再レンダリングする。
+ * 「画像としてコピー」専用: 同じ mermaid ソースを、一時的に htmlLabels: false へ
+ * 切り替えて再レンダリングする。配色は画面の図と同じ（mermaidColorMode）。
  *
  * 通常のプレビュー（htmlLabels: true）が生成する SVG は <foreignObject> を含み、
  * Chromium 上で canvas.drawImage() 経由のラスタライズが SecurityError で
@@ -453,11 +439,10 @@ export function renderMermaidWithThemeVariables(
  */
 export function renderMermaidForCopy(
   source: string,
-  copyTheme: MermaidCopyTheme = DEFAULT_MERMAID_COPY_THEME,
 ): Promise<{ svg: string; width: number; height: number; background: string }> {
   const result = renderQueue.then(async () => {
-    const { overrides, background } = resolveCopyAppearance(copyTheme);
-    mermaid.initialize({ ...buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, false), ...overrides });
+    const background = resolveCopyBackground();
+    mermaid.initialize(buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, false));
     try {
       const { svg } = await mermaid.render(`mermaid-copy-${++renderCount}`, source);
       const sized = sizeSvgForRaster(sanitizeSvg(svg));

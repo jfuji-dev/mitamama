@@ -1,12 +1,10 @@
 import { t } from "./l10n";
 import {
   MERMAID_COLOR_MODES,
-  MERMAID_COPY_THEMES,
   MERMAID_LAYOUTS,
   MERMAID_LOOKS,
   PREVIEW_STYLES,
   type MermaidColorMode,
-  type MermaidCopyTheme,
   type MermaidLayout,
   type MermaidLook,
   type PreviewStyle,
@@ -19,7 +17,6 @@ export interface PreviewMenuCallbacks {
   onSelectMermaidLook: (look: MermaidLook) => void;
   onSelectMermaidLayout: (layout: MermaidLayout) => void;
   onSelectMermaidColorMode: (mode: MermaidColorMode) => void;
-  onSelectMermaidCopyTheme: (theme: MermaidCopyTheme) => void;
   onConfigureImageFolder: () => void;
   onExport: (format: ExportFormat) => void;
 }
@@ -34,8 +31,6 @@ export interface PreviewMenu {
   setActiveMermaidLayout: (layout: MermaidLayout) => void;
   /** setPreviewStyle 受信時など、外部要因での図の配色の変化をメニューの見た目に反映する。 */
   setActiveMermaidColorMode: (mode: MermaidColorMode) => void;
-  /** setPreviewStyle 受信時など、外部要因でのコピー時の配色の変化をメニューの見た目に反映する。 */
-  setActiveMermaidCopyTheme: (theme: MermaidCopyTheme) => void;
 }
 
 /**
@@ -210,19 +205,6 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
       })),
     },
     {
-      id: "mermaid-copy-theme",
-      title: t("Mermaid image copy"),
-      items: MERMAID_COPY_THEMES.map((item) => ({
-        kind: "radio",
-        id: `mermaid-copy-theme:${item.value}`,
-        label: t(item.label),
-        onSelect: () => {
-          callbacks.onSelectMermaidCopyTheme(item.value);
-          setOpen(false);
-        },
-      })),
-    },
-    {
       id: "image",
       title: t("Images"),
       items: [
@@ -309,14 +291,6 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
     }
   }
 
-  const copyThemeItemRows = new Map<MermaidCopyTheme, HTMLButtonElement>();
-  for (const item of MERMAID_COPY_THEMES) {
-    const rowEl = itemRows.get(`mermaid-copy-theme:${item.value}`);
-    if (rowEl) {
-      copyThemeItemRows.set(item.value, rowEl);
-    }
-  }
-
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     setOpen(button.getAttribute("aria-expanded") !== "true");
@@ -359,12 +333,6 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
       for (const [value, el] of colorModeItemRows) {
         el.classList.toggle("is-active", value === mode);
         el.setAttribute("aria-checked", String(value === mode));
-      }
-    },
-    setActiveMermaidCopyTheme: (theme) => {
-      for (const [value, el] of copyThemeItemRows) {
-        el.classList.toggle("is-active", value === theme);
-        el.setAttribute("aria-checked", String(value === theme));
       }
     },
   };

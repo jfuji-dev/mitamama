@@ -261,21 +261,6 @@
           "default": "editor",
           "description": "%config.mermaidColorMode.description%"
         },
-        "mitamama.mermaidCopyTheme": {
-          "type": "string",
-          "enum": [
-            "light",
-            "dark",
-            "editor"
-          ],
-          "enumDescriptions": [
-            "%config.mermaidCopyTheme.enum.light%",
-            "%config.mermaidCopyTheme.enum.dark%",
-            "%config.mermaidCopyTheme.enum.editor%"
-          ],
-          "default": "light",
-          "description": "%config.mermaidCopyTheme.description%"
-        },
         "mitamama.html.colorMode": {
           "type": "string",
           "enum": [

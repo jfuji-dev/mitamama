@@ -1,11 +1,9 @@
 import {
   DEFAULT_MERMAID_COLOR_MODE,
-  DEFAULT_MERMAID_COPY_THEME,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
   DEFAULT_PREVIEW_STYLE,
   type MermaidColorMode,
-  type MermaidCopyTheme,
   type MermaidLayout,
   type MermaidLook,
   type PreviewStyle,
@@ -63,9 +61,6 @@ const menu = createPreviewMenu({
   onSelectMermaidColorMode: (mode) => {
     postToHost({ type: "setMermaidColorMode", mode });
   },
-  onSelectMermaidCopyTheme: (theme) => {
-    postToHost({ type: "setMermaidCopyTheme", theme });
-  },
   // 実際の入力ダイアログ（現在値の表示・検証・設定への書き込み）は拡張機能
   // ホスト側（wysiwygEditorProvider.ts の configureImageFolder）に任せる。
   // Webview の contenteditable な iframe には allow-modals が付与されておらず
@@ -91,9 +86,6 @@ menu.setActiveMermaidLayout(
 );
 menu.setActiveMermaidColorMode(
   (document.body.dataset.mermaidColorMode as MermaidColorMode | undefined) ?? DEFAULT_MERMAID_COLOR_MODE,
-);
-menu.setActiveMermaidCopyTheme(
-  (document.body.dataset.mermaidCopyTheme as MermaidCopyTheme | undefined) ?? DEFAULT_MERMAID_COPY_THEME,
 );
 
 // 差分表示モードの概要ルーラー。元の版が届くまでは表示しない（CSS の body[data-diff] 参照）。
@@ -151,12 +143,10 @@ onHostMessage((message) => {
       document.body.dataset.mermaidLook = message.mermaidLook;
       document.body.dataset.mermaidLayout = message.mermaidLayout;
       document.body.dataset.mermaidColorMode = message.mermaidColorMode;
-      document.body.dataset.mermaidCopyTheme = message.mermaidCopyTheme;
       menu.setActiveStyle(message.style);
       menu.setActiveMermaidLook(message.mermaidLook);
       menu.setActiveMermaidLayout(message.mermaidLayout);
       menu.setActiveMermaidColorMode(message.mermaidColorMode);
-      menu.setActiveMermaidCopyTheme(message.mermaidCopyTheme);
       configureLoadedMermaidSettings(message);
       void refreshMermaidPreviews(editor.withView);
       return;

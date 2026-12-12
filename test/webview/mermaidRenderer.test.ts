@@ -106,14 +106,6 @@ describe("配色の固定（mermaidColorMode）", () => {
       document.body.className = "";
     }
   });
-
-  it("「画面と同じ」で画像にするときは、固定した配色の背景で塗る", async () => {
-    configureMermaidLook("classic", "dagre", "dark");
-    renderMock.mockResolvedValue(
-      svgResult('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><g></g></svg>'),
-    );
-    expect((await renderMermaidForCopy("graph TD; A-->B", "editor")).background).toBe("#1f1f1f");
-  });
 });
 
 describe("renderMermaidToSvg", () => {
@@ -202,20 +194,24 @@ describe("renderMermaidToSvg のレスポンシブサイズ", () => {
 
 describe("renderMermaidForCopy", () => {
   it.each([
-    [undefined, "default", "#ffffff"],
-    ["dark", "dark", "#1f1f1f"],
-    ["editor", "base", "#ffffff"],
-  ] as const)("コピー配色 %s は theme %s・背景 %s で描き、画面用の設定へ戻す", async (copyTheme, theme, background) => {
+    ["editor", "#ffffff"],
+    ["light", "#ffffff"],
+    ["dark", "#1f1f1f"],
+  ] as const)("カラーモード %s の画面と同じ配色・背景 %s で描き、画面用の設定へ戻す", async (mode, background) => {
+    configureMermaidLook("classic", "dagre", mode);
+    const onScreen = vi.mocked(mermaid.initialize).mock.calls.at(-1)?.[0];
+    vi.mocked(mermaid.initialize).mockClear();
     renderMock.mockResolvedValue(
       svgResult('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>'),
     );
 
-    const result = await renderMermaidForCopy("graph TD; A-->B", copyTheme);
+    const result = await renderMermaidForCopy("graph TD; A-->B");
+    configureMermaidLook("classic", "dagre", "editor");
 
     expect(result.background).toBe(background);
     const [during, after] = vi.mocked(mermaid.initialize).mock.calls.map(([options]) => options);
-    expect(during).toMatchObject({ theme, htmlLabels: false });
-    expect(after).toMatchObject({ theme: "base", htmlLabels: true });
+    expect(during).toEqual({ ...onScreen, htmlLabels: false });
+    expect(after).toEqual(onScreen);
   });
 
   it("htmlLabels: false へ一時的に切り替えてから render し、終わったら true へ戻す", async () => {

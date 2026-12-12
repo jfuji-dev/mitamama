@@ -6,6 +6,7 @@
 - New: click an inline math formula and use the new button next to the field to turn it back into text. Clearing the field removes the formula instead of leaving `$$` ([#31](https://github.com/jfuji-dev/mitamama/issues/31))
 - New: H1–H6 buttons in the selection toolbar change the heading level without losing the text ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
 - Fix: the field for editing inline math no longer covers a large part of the editor, and the block handles no longer overlap it ([#31](https://github.com/jfuji-dev/mitamama/issues/31))
+- Change: copying a mermaid diagram as an image now uses the same colors as the diagram on screen. The `mitamama.mermaidCopyTheme` setting is removed; to always get a white background, set `mitamama.mermaidColorMode` to `light` ([#29](https://github.com/jfuji-dev/mitamama/issues/29))
 - Change: text in the GitHub style is now 14px, the same as the default style, instead of 16px ([#32](https://github.com/jfuji-dev/mitamama/issues/32))
 - Fix: typing `#` at the start of an existing heading now sets that level instead of adding to the current one (`# ` makes it H1) ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
 - Fix: selection toolbar icons are easier to see ([#27](https://github.com/jfuji-dev/mitamama/issues/27))

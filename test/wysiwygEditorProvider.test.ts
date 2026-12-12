@@ -372,7 +372,6 @@ describe("プレビュースタイル", () => {
       mermaidLook: "classic",
       mermaidLayout: "dagre",
       mermaidColorMode: "editor",
-      mermaidCopyTheme: "light",
     };
     expect(first.posted).toEqual([expected]);
     expect(second.posted).toEqual([expected]);
@@ -403,7 +402,6 @@ describe("プレビュースタイル", () => {
         mermaidLook: "classic",
         mermaidLayout: "dagre",
         mermaidColorMode: "editor",
-        mermaidCopyTheme: "light",
       },
     ]);
     expect(second.posted).toEqual([]);

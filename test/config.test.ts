@@ -101,17 +101,6 @@ describe("getPreviewStyleState", () => {
   });
 
   it.each([
-    [undefined, "light"],
-    ["dark", "dark"],
-    ["bogus", "light"],
-  ])("mermaidCopyTheme の設定値 %s は %s になる", (value, expected) => {
-    if (value) {
-      __setConfig("mitamama.mermaidCopyTheme", value);
-    }
-    expect(getPreviewStyleState().mermaidCopyTheme).toBe(expected);
-  });
-
-  it.each([
     [undefined, "editor"],
     ["light", "light"],
     ["bogus", "editor"],
