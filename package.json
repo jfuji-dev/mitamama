@@ -246,20 +246,20 @@
           "default": "dagre",
           "description": "%config.mermaidLayout.description%"
         },
-        "mitamama.mermaidCopyTheme": {
+        "mitamama.mermaidColorMode": {
           "type": "string",
           "enum": [
+            "editor",
             "light",
-            "dark",
-            "editor"
+            "dark"
           ],
           "enumDescriptions": [
-            "%config.mermaidCopyTheme.enum.light%",
-            "%config.mermaidCopyTheme.enum.dark%",
-            "%config.mermaidCopyTheme.enum.editor%"
+            "%config.mermaidColorMode.enum.editor%",
+            "%config.mermaidColorMode.enum.light%",
+            "%config.mermaidColorMode.enum.dark%"
           ],
-          "default": "light",
-          "description": "%config.mermaidCopyTheme.description%"
+          "default": "editor",
+          "description": "%config.mermaidColorMode.description%"
         },
         "mitamama.html.colorMode": {
           "type": "string",

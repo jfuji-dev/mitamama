@@ -10,7 +10,7 @@ import {
   normalizeImageFolder,
   openPdfBrowserSetting,
   updateImageFolder,
-  updateMermaidCopyTheme,
+  updateMermaidColorMode,
   updateMermaidLayout,
   updateMermaidLook,
   updatePreviewStyle,
@@ -24,7 +24,7 @@ import type { ExportFormat, ExportSnapshot, FromWebview, FromWebviewOf, ToWebvie
 import type { MermaidPreviewManager } from "./mermaidPreviewPanel";
 import { openLink } from "./openLink";
 import {
-  isMermaidCopyTheme,
+  isMermaidColorMode,
   isMermaidLayout,
   isMermaidLook,
   isPreviewStyle,
@@ -242,9 +242,9 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
           }
           return;
 
-        case "setMermaidCopyTheme":
-          if (isMermaidCopyTheme(message.theme)) {
-            await updateMermaidCopyTheme(message.theme);
+        case "setMermaidColorMode":
+          if (isMermaidColorMode(message.mode)) {
+            await updateMermaidColorMode(message.mode);
           }
           return;
 

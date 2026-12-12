@@ -101,14 +101,14 @@ describe("getPreviewStyleState", () => {
   });
 
   it.each([
-    [undefined, "light"],
-    ["dark", "dark"],
-    ["bogus", "light"],
-  ])("mermaidCopyTheme の設定値 %s は %s になる", (value, expected) => {
+    [undefined, "editor"],
+    ["light", "light"],
+    ["bogus", "editor"],
+  ])("mermaidColorMode の設定値 %s は %s になる", (value, expected) => {
     if (value) {
-      __setConfig("mitamama.mermaidCopyTheme", value);
+      __setConfig("mitamama.mermaidColorMode", value);
     }
-    expect(getPreviewStyleState().mermaidCopyTheme).toBe(expected);
+    expect(getPreviewStyleState().mermaidColorMode).toBe(expected);
   });
 
   it("不正な mermaidLayout は dagre にフォールバックする", () => {
@@ -152,6 +152,13 @@ describe("affectsPreviewStyle", () => {
     };
     expect(affectsPreviewStyle(event)).toBe(true);
     expect(sections).toEqual(["mitamama.previewStyle"]);
+  });
+
+  it("mermaidColorMode のキーでも判定する", () => {
+    const event = {
+      affectsConfiguration: (section: string) => section === "mitamama.mermaidColorMode",
+    };
+    expect(affectsPreviewStyle(event)).toBe(true);
   });
 
   it("mermaidLook のキーでも判定する", () => {

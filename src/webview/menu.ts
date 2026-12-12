@@ -1,10 +1,10 @@
 import { t } from "./l10n";
 import {
-  MERMAID_COPY_THEMES,
+  MERMAID_COLOR_MODES,
   MERMAID_LAYOUTS,
   MERMAID_LOOKS,
   PREVIEW_STYLES,
-  type MermaidCopyTheme,
+  type MermaidColorMode,
   type MermaidLayout,
   type MermaidLook,
   type PreviewStyle,
@@ -16,7 +16,7 @@ export interface PreviewMenuCallbacks {
   onSelectPreviewStyle: (style: PreviewStyle) => void;
   onSelectMermaidLook: (look: MermaidLook) => void;
   onSelectMermaidLayout: (layout: MermaidLayout) => void;
-  onSelectMermaidCopyTheme: (theme: MermaidCopyTheme) => void;
+  onSelectMermaidColorMode: (mode: MermaidColorMode) => void;
   onConfigureImageFolder: () => void;
   onExport: (format: ExportFormat) => void;
 }
@@ -29,8 +29,8 @@ export interface PreviewMenu {
   setActiveMermaidLook: (look: MermaidLook) => void;
   /** setPreviewStyle 受信時など、外部要因でのレイアウト変化をメニューの見た目に反映する。 */
   setActiveMermaidLayout: (layout: MermaidLayout) => void;
-  /** setPreviewStyle 受信時など、外部要因でのコピー時の配色の変化をメニューの見た目に反映する。 */
-  setActiveMermaidCopyTheme: (theme: MermaidCopyTheme) => void;
+  /** setPreviewStyle 受信時など、外部要因での図の配色の変化をメニューの見た目に反映する。 */
+  setActiveMermaidColorMode: (mode: MermaidColorMode) => void;
 }
 
 /**
@@ -192,14 +192,14 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
       })),
     },
     {
-      id: "mermaid-copy-theme",
-      title: t("Mermaid image copy"),
-      items: MERMAID_COPY_THEMES.map((item) => ({
+      id: "mermaid-color-mode",
+      title: t("Mermaid colors"),
+      items: MERMAID_COLOR_MODES.map((item) => ({
         kind: "radio",
-        id: `mermaid-copy-theme:${item.value}`,
+        id: `mermaid-color-mode:${item.value}`,
         label: t(item.label),
         onSelect: () => {
-          callbacks.onSelectMermaidCopyTheme(item.value);
+          callbacks.onSelectMermaidColorMode(item.value);
           setOpen(false);
         },
       })),
@@ -283,11 +283,11 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
     }
   }
 
-  const copyThemeItemRows = new Map<MermaidCopyTheme, HTMLButtonElement>();
-  for (const item of MERMAID_COPY_THEMES) {
-    const rowEl = itemRows.get(`mermaid-copy-theme:${item.value}`);
+  const colorModeItemRows = new Map<MermaidColorMode, HTMLButtonElement>();
+  for (const item of MERMAID_COLOR_MODES) {
+    const rowEl = itemRows.get(`mermaid-color-mode:${item.value}`);
     if (rowEl) {
-      copyThemeItemRows.set(item.value, rowEl);
+      colorModeItemRows.set(item.value, rowEl);
     }
   }
 
@@ -329,10 +329,10 @@ export function createPreviewMenu(callbacks: PreviewMenuCallbacks): PreviewMenu 
         el.setAttribute("aria-checked", String(value === layout));
       }
     },
-    setActiveMermaidCopyTheme: (theme) => {
-      for (const [value, el] of copyThemeItemRows) {
-        el.classList.toggle("is-active", value === theme);
-        el.setAttribute("aria-checked", String(value === theme));
+    setActiveMermaidColorMode: (mode) => {
+      for (const [value, el] of colorModeItemRows) {
+        el.classList.toggle("is-active", value === mode);
+        el.setAttribute("aria-checked", String(value === mode));
       }
     },
   };

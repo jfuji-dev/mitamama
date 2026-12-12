@@ -1,9 +1,9 @@
 import {
-  DEFAULT_MERMAID_COPY_THEME,
+  DEFAULT_MERMAID_COLOR_MODE,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
   DEFAULT_PREVIEW_STYLE,
-  type MermaidCopyTheme,
+  type MermaidColorMode,
   type MermaidLayout,
   type MermaidLook,
   type PreviewStyle,
@@ -16,6 +16,7 @@ import { createOverviewRuler, navigateDiff } from "./features/diffView";
 import { createExportSnapshot } from "./features/exportSnapshot";
 import { enableFootnoteNavigation } from "./features/footnote";
 import { rejectImageUpload, resolveImageUpload } from "./features/imageUpload";
+import { enableLinkInputShortcuts } from "./features/inputShortcuts";
 import { enableLinkOpening } from "./features/links";
 import {
   configureLoadedMermaidSettings,
@@ -57,8 +58,8 @@ const menu = createPreviewMenu({
   onSelectMermaidLayout: (layout) => {
     postToHost({ type: "setMermaidLayout", layout });
   },
-  onSelectMermaidCopyTheme: (theme) => {
-    postToHost({ type: "setMermaidCopyTheme", theme });
+  onSelectMermaidColorMode: (mode) => {
+    postToHost({ type: "setMermaidColorMode", mode });
   },
   // 実際の入力ダイアログ（現在値の表示・検証・設定への書き込み）は拡張機能
   // ホスト側（wysiwygEditorProvider.ts の configureImageFolder）に任せる。
@@ -83,9 +84,8 @@ menu.setActiveMermaidLook(
 menu.setActiveMermaidLayout(
   (document.body.dataset.mermaidLayout as MermaidLayout | undefined) ?? DEFAULT_MERMAID_LAYOUT,
 );
-
-menu.setActiveMermaidCopyTheme(
-  (document.body.dataset.mermaidCopyTheme as MermaidCopyTheme | undefined) ?? DEFAULT_MERMAID_COPY_THEME,
+menu.setActiveMermaidColorMode(
+  (document.body.dataset.mermaidColorMode as MermaidColorMode | undefined) ?? DEFAULT_MERMAID_COLOR_MODE,
 );
 
 // 差分表示モードの概要ルーラー。元の版が届くまでは表示しない（CSS の body[data-diff] 参照）。
@@ -109,6 +109,9 @@ enableCodeCopyFeedback(root);
 enableLinkOpening((href) => {
   postToHost({ type: "openLink", href });
 });
+
+// リンクの URL 入力欄でコピー・貼り付けなどのショートカットを使えるようにする。
+enableLinkInputShortcuts(root);
 
 // mermaid 図の右クリックメニュー（図を別タブで開く / ソースをコピー）。
 enableMermaidContextMenu(root, editor.withView);
@@ -139,11 +142,11 @@ onHostMessage((message) => {
       document.body.dataset.colorMode = message.colorMode;
       document.body.dataset.mermaidLook = message.mermaidLook;
       document.body.dataset.mermaidLayout = message.mermaidLayout;
-      document.body.dataset.mermaidCopyTheme = message.mermaidCopyTheme;
+      document.body.dataset.mermaidColorMode = message.mermaidColorMode;
       menu.setActiveStyle(message.style);
       menu.setActiveMermaidLook(message.mermaidLook);
       menu.setActiveMermaidLayout(message.mermaidLayout);
-      menu.setActiveMermaidCopyTheme(message.mermaidCopyTheme);
+      menu.setActiveMermaidColorMode(message.mermaidColorMode);
       configureLoadedMermaidSettings(message);
       void refreshMermaidPreviews(editor.withView);
       return;

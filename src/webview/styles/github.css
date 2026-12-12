@@ -111,13 +111,11 @@ body[data-preview-style="github"][data-color-mode="dark"] .milkdown {
 }
 
 /*
- * 文字サイズ・行間は GitHub の Markdown 本文 (.markdown-body) に合わせて
- * 16px / 1.5 にする。theme.css は VSCode 純正に揃えて 14px / 1.572 にしているので、
- * GitHub スタイルのときだけ戻す。
+ * 行間は GitHub の Markdown 本文 (.markdown-body) と同じ 1.5 にする。
+ * 文字サイズは GitHub の 16px には揃えず、theme.css の 14px（VSCode 純正と同じ）をそのまま使う。
+ * VSCode の中では 16px だと周りの UI より大きく見えるため（#32）。見出しなどは em 指定なので、
+ * 本文との比率は GitHub と同じになる。
  */
-body[data-preview-style="github"] .milkdown {
-  --crepe-base-font-size: 16px;
-}
 body[data-preview-style="github"] .milkdown .ProseMirror p {
   line-height: 1.5;
 }

@@ -174,7 +174,7 @@ export function buildMermaidPreviewHtml(options: {
   <link rel="stylesheet" href="${styleUri}">
   <title>${DEFAULT_TITLE}</title>
 </head>
-<body data-preview-style="${previewStyle.style}" data-color-mode="${previewStyle.colorMode}" data-mermaid-look="${previewStyle.mermaidLook}" data-mermaid-layout="${previewStyle.mermaidLayout}" data-mermaid-copy-theme="${previewStyle.mermaidCopyTheme}" data-vscode-context="${escapeHtml(vscodeContext)}">
+<body data-preview-style="${previewStyle.style}" data-color-mode="${previewStyle.colorMode}" data-mermaid-look="${previewStyle.mermaidLook}" data-mermaid-layout="${previewStyle.mermaidLayout}" data-mermaid-color-mode="${previewStyle.mermaidColorMode}" data-vscode-context="${escapeHtml(vscodeContext)}">
   <pre class="mermaid-source" hidden>${escapeHtml(source)}</pre>
   <div id="app"></div>
   ${buildL10nScript()}

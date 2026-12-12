@@ -59,6 +59,7 @@ describe("applyColorModeToBody", () => {
         class: "vscode-dark vscode-high-contrast other",
         "data-vscode-theme-kind": "vscode-dark",
         "data-color-mode": "dark",
+        "data-mermaid-color-mode": "dark",
         "data-preview-style": "github",
       },
       "light",
@@ -67,6 +68,7 @@ describe("applyColorModeToBody", () => {
       class: "other vscode-light",
       "data-vscode-theme-kind": "vscode-light",
       "data-color-mode": "light",
+      "data-mermaid-color-mode": "editor",
       "data-preview-style": "github",
     });
   });

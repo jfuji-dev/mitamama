@@ -1,6 +1,7 @@
 {
   "Page break": "改ページ",
   "Heading {0}": "見出し {0}",
+  "Remove math": "数式を解除（文字に戻す）",
   "Copy link": "リンクをコピー",
   "Edit link": "リンクを編集",
   "Remove link": "リンクを解除",
@@ -25,7 +26,7 @@
   "Style": "表示",
   "Mermaid look": "mermaid の見た目",
   "Mermaid layout": "mermaid のレイアウト",
-  "Mermaid image copy": "mermaid のコピー画像",
+  "Mermaid colors": "mermaid のカラーモード",
   "Images": "画像",
   "Image folder...": "保存先フォルダ...",
   "Toggle pan mode": "パンモードの切り替え",

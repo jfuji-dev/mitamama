@@ -12,13 +12,13 @@ export type PreviewStyle = (typeof PREVIEW_STYLES)[number]["value"];
 /** VSCode の現在のカラーテーマから導いた明暗。GitHub スタイルの light/dark 切り替えに使う。 */
 export type ColorMode = "light" | "dark";
 
-/** 配色スタイル（設定値）・カラーモード（テーマ由来）・mermaid 図の見た目/レイアウト/コピー時の配色の組。Webview の表示状態そのもの。 */
+/** 配色スタイル（設定値）・カラーモード（テーマ由来）・mermaid 図の見た目/レイアウト/配色の組。Webview の表示状態そのもの。 */
 export interface PreviewStyleState {
   style: PreviewStyle;
   colorMode: ColorMode;
   mermaidLook: MermaidLook;
   mermaidLayout: MermaidLayout;
-  mermaidCopyTheme: MermaidCopyTheme;
+  mermaidColorMode: MermaidColorMode;
 }
 
 export const DEFAULT_PREVIEW_STYLE: PreviewStyle = "default";
@@ -67,28 +67,28 @@ export function isMermaidLayout(value: string): value is MermaidLayout {
 }
 
 /**
- * mermaid 図を画像としてコピーするときの配色の一覧。PREVIEW_STYLES と同じパターン。
- * 画面の配色とは独立していて、背景も塗る（貼り付け先の色に左右されないようにする）。
+ * mermaid 図の配色の一覧。PREVIEW_STYLES と同じパターン。画像としてコピーするときもこの配色になる。
+ * "editor" は VSCode のカラーテーマに追従し、"light" / "dark" はテーマに関係なく決まった配色
+ * （webview/exportPalette.ts。HTML / PDF の書き出しと同じ表）で、図の背景も塗る。
  */
-export const MERMAID_COPY_THEMES = [
+export const MERMAID_COLOR_MODES = [
+  { value: "editor", label: "Same as editor" },
   { value: "light", label: "Light (white background)" },
   { value: "dark", label: "Dark (dark background)" },
-  { value: "editor", label: "Same as editor" },
 ] as const;
 
-export type MermaidCopyTheme = (typeof MERMAID_COPY_THEMES)[number]["value"];
+export type MermaidColorMode = (typeof MERMAID_COLOR_MODES)[number]["value"];
 
-/** ダークテーマで使っていても、貼り付け先で読める画像になるように "light" を既定にする。 */
-export const DEFAULT_MERMAID_COPY_THEME: MermaidCopyTheme = "light";
+/** これまでと同じ、カラーテーマに追従する見た目を既定にする。 */
+export const DEFAULT_MERMAID_COLOR_MODE: MermaidColorMode = "editor";
 
-export function isMermaidCopyTheme(value: string): value is MermaidCopyTheme {
-  return MERMAID_COPY_THEMES.some((t) => t.value === value);
+export function isMermaidColorMode(value: string): value is MermaidColorMode {
+  return MERMAID_COLOR_MODES.some((m) => m.value === value);
 }
 
 /**
  * HTML / PDF に書き出すときの配色。"editor" は画面と同じ（VSCode のカラーテーマのまま）、
  * "light" / "dark" は VSCode のテーマに関係なく決まった配色（webview/exportPalette.ts）にする。
- * 値の並びは MERMAID_COPY_THEMES に揃えてある。
  */
 export const EXPORT_COLOR_MODES = ["light", "dark", "editor"] as const;
 

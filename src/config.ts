@@ -2,18 +2,18 @@ import * as path from "path";
 import * as vscode from "vscode";
 import {
   DEFAULT_EXPORT_COLOR_MODE,
-  DEFAULT_MERMAID_COPY_THEME,
+  DEFAULT_MERMAID_COLOR_MODE,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
   DEFAULT_PREVIEW_STYLE,
   isExportColorMode,
-  isMermaidCopyTheme,
+  isMermaidColorMode,
   isMermaidLayout,
   isMermaidLook,
   isPreviewStyle,
   type ColorMode,
   type ExportColorMode,
-  type MermaidCopyTheme,
+  type MermaidColorMode,
   type MermaidLayout,
   type MermaidLook,
   type PreviewStyle,
@@ -32,7 +32,7 @@ export const CONFIG_SECTION = "mitamama";
 const PREVIEW_STYLE_KEY = "previewStyle";
 const MERMAID_LOOK_KEY = "mermaidLook";
 const MERMAID_LAYOUT_KEY = "mermaidLayout";
-const MERMAID_COPY_THEME_KEY = "mermaidCopyTheme";
+const MERMAID_COLOR_MODE_KEY = "mermaidColorMode";
 const IMAGE_FOLDER_KEY = "imageFolder";
 const DEFAULT_IMAGE_FOLDER = "img";
 const PDF_BROWSER_PATH_KEY = "pdf.browserPath";
@@ -47,7 +47,7 @@ export function affectsPreviewStyle(event: vscode.ConfigurationChangeEvent): boo
     event.affectsConfiguration(`${CONFIG_SECTION}.${PREVIEW_STYLE_KEY}`) ||
     event.affectsConfiguration(`${CONFIG_SECTION}.${MERMAID_LOOK_KEY}`) ||
     event.affectsConfiguration(`${CONFIG_SECTION}.${MERMAID_LAYOUT_KEY}`) ||
-    event.affectsConfiguration(`${CONFIG_SECTION}.${MERMAID_COPY_THEME_KEY}`)
+    event.affectsConfiguration(`${CONFIG_SECTION}.${MERMAID_COLOR_MODE_KEY}`)
   );
 }
 
@@ -57,13 +57,13 @@ export function getPreviewStyleState(): PreviewStyleState {
   const rawStyle = config.get<string>(PREVIEW_STYLE_KEY, DEFAULT_PREVIEW_STYLE);
   const rawLook = config.get<string>(MERMAID_LOOK_KEY, DEFAULT_MERMAID_LOOK);
   const rawLayout = config.get<string>(MERMAID_LAYOUT_KEY, DEFAULT_MERMAID_LAYOUT);
-  const rawCopyTheme = config.get<string>(MERMAID_COPY_THEME_KEY, DEFAULT_MERMAID_COPY_THEME);
+  const rawColorMode = config.get<string>(MERMAID_COLOR_MODE_KEY, DEFAULT_MERMAID_COLOR_MODE);
   return {
     style: isPreviewStyle(rawStyle) ? rawStyle : DEFAULT_PREVIEW_STYLE,
     colorMode: currentColorMode(),
     mermaidLook: isMermaidLook(rawLook) ? rawLook : DEFAULT_MERMAID_LOOK,
     mermaidLayout: isMermaidLayout(rawLayout) ? rawLayout : DEFAULT_MERMAID_LAYOUT,
-    mermaidCopyTheme: isMermaidCopyTheme(rawCopyTheme) ? rawCopyTheme : DEFAULT_MERMAID_COPY_THEME,
+    mermaidColorMode: isMermaidColorMode(rawColorMode) ? rawColorMode : DEFAULT_MERMAID_COLOR_MODE,
   };
 }
 
@@ -85,10 +85,10 @@ export async function updateMermaidLayout(layout: MermaidLayout): Promise<void> 
     .update(MERMAID_LAYOUT_KEY, layout, vscode.ConfigurationTarget.Global);
 }
 
-export async function updateMermaidCopyTheme(theme: MermaidCopyTheme): Promise<void> {
+export async function updateMermaidColorMode(mode: MermaidColorMode): Promise<void> {
   await vscode.workspace
     .getConfiguration(CONFIG_SECTION)
-    .update(MERMAID_COPY_THEME_KEY, theme, vscode.ConfigurationTarget.Global);
+    .update(MERMAID_COLOR_MODE_KEY, mode, vscode.ConfigurationTarget.Global);
 }
 
 /** 画像の保存先フォルダ（Markdown ファイルからの相対パス）。 */

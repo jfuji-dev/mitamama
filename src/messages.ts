@@ -16,7 +16,7 @@ export type FromWebview =
   | { type: "setPreviewStyle"; style: string }
   | { type: "setMermaidLook"; look: string }
   | { type: "setMermaidLayout"; layout: string }
-  | { type: "setMermaidCopyTheme"; theme: string }
+  | { type: "setMermaidColorMode"; mode: string }
   | { type: "saveImage"; requestId: string; fileName: string; dataUrl: string }
   | { type: "configureImageFolder" }
   | { type: "openMermaidInEditor"; source: string }

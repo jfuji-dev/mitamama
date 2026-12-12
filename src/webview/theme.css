@@ -193,6 +193,57 @@ body {
 }
 
 /*
+ * 文中の数式の編集欄。確定ボタンの右に「数式を解除」（features/mathRemoval.ts、#31）を並べる。
+ * アイコンの色はリンクのツールチップと揃える（確定ボタンは Crepe の固定の茶色のため）。
+ */
+#app .milkdown .milkdown-latex-inline-edit[data-show="true"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  /* 表の行・列のハンドル（z-index 50〜100）より上に出す */
+  z-index: 101;
+}
+/*
+ * 編集欄は数式の下の行に重なって出るので、数式から編集欄へマウスを動かすと、その行の
+ * ブロックハンドル（「＋」とドラッグ）が編集欄の左に重なり、入力する場所を隠してしまう。
+ * 編集欄が出ている間は隠す。
+ */
+#app .milkdown:has(.milkdown-latex-inline-edit[data-show="true"]) .milkdown-block-handle {
+  visibility: hidden;
+}
+/*
+ * 入力欄も .ProseMirror なので、本文用の余白（左右 48〜88px・下 40vh）と最小の高さが効いて、
+ * 1 行の数式でも画面の半分近い大きさになっていた。Crepe の本来の大きさに戻す。
+ */
+#app .milkdown .milkdown-latex-inline-edit .ProseMirror {
+  min-height: 0;
+  max-width: 294px;
+  margin: 0;
+  padding: 0;
+}
+#app .milkdown .milkdown-latex-inline-edit button {
+  color: var(--crepe-color-on-surface-variant);
+}
+#app .milkdown .milkdown-latex-inline-edit .container button path {
+  fill: currentColor;
+}
+#app .milkdown .remove-math-button {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#app .milkdown .remove-math-button:hover {
+  background: var(--crepe-color-hover);
+}
+#app .milkdown .remove-math-button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+/*
  * 選択ツールバー。アイコンの色はリンクのツールチップと同じ理由で濃くする
  * （オンの項目は Crepe の強調色のまま）。見出しのボタン（#27）を足したぶん横に長いので、
  * 見出しの間隔を詰め、狭い幅では折り返す。
@@ -357,6 +408,24 @@ body {
 
   color: var(--crepe-color-on-background);
   border-radius: 6px;
+}
+
+/*
+ * mermaid 図の配色をライト / ダークに固定したとき（設定 mitamama.mermaidColorMode、#29）は、
+ * 本文の背景と明暗が逆でも読めるように、図の背景も塗る。色は図の配色の元にしている
+ * exportPalette.ts の --vscode-editor-background と同じ値。
+ */
+body:is([data-mermaid-color-mode="light"], [data-mermaid-color-mode="dark"])
+  .milkdown-code-block
+  .preview:has(> svg[id^="mermaid-"]) {
+  padding: 16px;
+  border-radius: 6px;
+}
+body[data-mermaid-color-mode="light"] .milkdown-code-block .preview:has(> svg[id^="mermaid-"]) {
+  background: #ffffff;
+}
+body[data-mermaid-color-mode="dark"] .milkdown-code-block .preview:has(> svg[id^="mermaid-"]) {
+  background: #1f1f1f;
 }
 
 /*

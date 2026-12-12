@@ -338,6 +338,14 @@ describe("プレビュースタイル", () => {
     expect(__getConfig("mitamama.mermaidLook")).toBeUndefined();
   });
 
+  it("setMermaidColorMode で mermaid の配色設定を更新し、不正な値は無視する", async () => {
+    const { send } = setup();
+    await send({ type: "setMermaidColorMode", mode: "bogus" });
+    expect(__getConfig("mitamama.mermaidColorMode")).toBeUndefined();
+    await send({ type: "setMermaidColorMode", mode: "dark" });
+    expect(__getConfig("mitamama.mermaidColorMode")).toBe("dark");
+  });
+
   it("setMermaidLayout で mermaid のレイアウト設定を更新する", async () => {
     const { send } = setup();
     await send({ type: "setMermaidLayout", layout: "elk" });
@@ -363,7 +371,7 @@ describe("プレビュースタイル", () => {
       colorMode: "dark",
       mermaidLook: "classic",
       mermaidLayout: "dagre",
-      mermaidCopyTheme: "light",
+      mermaidColorMode: "editor",
     };
     expect(first.posted).toEqual([expected]);
     expect(second.posted).toEqual([expected]);
@@ -393,7 +401,7 @@ describe("プレビュースタイル", () => {
         colorMode: "light",
         mermaidLook: "classic",
         mermaidLayout: "dagre",
-        mermaidCopyTheme: "light",
+        mermaidColorMode: "editor",
       },
     ]);
     expect(second.posted).toEqual([]);

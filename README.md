@@ -50,6 +50,7 @@ Add `"*.markdown"` the same way to cover `.markdown` files too.
 - **Page breaks** (PDF export and printing): insert one from the slash menu (`/`) → **Advanced → Page break**. It is saved as `<div style="break-before: page;"></div>`. An empty `div` with `page-break-after: always` also works. Put it on its own line with blank lines around it; inside lists, quotes and tables it stays as text.
 - **Links**: `Cmd+Click` (`Ctrl+Click` on Windows / Linux) to open. Other Markdown files open in Mitamama.
 - **Dollar signs**: `$...$` and `$$...$$` are treated as math. To write amounts like `$100`, escape them as `\$100`.
+- **Remove math**: click an inline formula and press the crossed-out Σ button to turn it back into text.
 - **Front matter**: insert it from the slash menu (`/`) → **Advanced → Front Matter**.
 - **Diffs**: move between changes with the ↑ / ↓ buttons in the title bar, or `Shift+Alt+F5` / `Alt+F5`.
 
@@ -62,7 +63,7 @@ You can change these in Settings. The style, mermaid and image folder settings a
 | `mitamama.previewStyle` | Color style: `default` (follows your theme) or `github` | `default` |
 | `mitamama.mermaidLook` | Look of mermaid diagrams: `classic`, `handDrawn` or `neo` | `classic` |
 | `mitamama.mermaidLayout` | Layout engine: `dagre` (curved edges) or `elk` (right-angled edges) | `dagre` |
-| `mitamama.mermaidCopyTheme` | Colors when copying a diagram as an image: `light`, `dark` or `editor` | `light` |
+| `mitamama.mermaidColorMode` | Colors of diagrams, in the editor and when copied as an image: `editor` (follows your VS Code color theme), `light` (white background) or `dark` | `editor` |
 | `mitamama.imageFolder` | Folder for pasted images, relative to the Markdown file | `img` |
 | `mitamama.html.colorMode` | Colors of exported HTML files: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |
 | `mitamama.pdf.colorMode` | Colors of exported PDFs: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |

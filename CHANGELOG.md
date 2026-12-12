@@ -2,12 +2,18 @@
 
 ## Unreleased
 
+- New: choose the colors of mermaid diagrams (same as editor, light or dark) from the menu or the `mitamama.mermaidColorMode` setting ([#29](https://github.com/jfuji-dev/mitamama/issues/29))
+- New: click an inline math formula and use the new button next to the field to turn it back into text. Clearing the field removes the formula instead of leaving `$$` ([#31](https://github.com/jfuji-dev/mitamama/issues/31))
 - New: H1–H6 buttons in the selection toolbar change the heading level without losing the text ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
+- Fix: the field for editing inline math no longer covers a large part of the editor, and the block handles no longer overlap it ([#31](https://github.com/jfuji-dev/mitamama/issues/31))
+- Change: copying a mermaid diagram as an image now uses the same colors as the diagram on screen. The `mitamama.mermaidCopyTheme` setting is removed; to always get a white background, set `mitamama.mermaidColorMode` to `light` ([#29](https://github.com/jfuji-dev/mitamama/issues/29))
+- Change: text in the GitHub style is now 14px, the same as the default style, instead of 16px ([#32](https://github.com/jfuji-dev/mitamama/issues/32))
 - Fix: typing `#` at the start of an existing heading now sets that level instead of adding to the current one (`# ` makes it H1) ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
 - Fix: selection toolbar icons are easier to see ([#27](https://github.com/jfuji-dev/mitamama/issues/27))
 - Fix: horizontal rules (`---`) are now clearly visible in every color theme ([#17](https://github.com/jfuji-dev/mitamama/issues/17))
 - Fix: table columns are sized to their content instead of all being the same width. Tables wider than the editor scroll sideways, and are scaled down to fit the page in PDF and printing ([#26](https://github.com/jfuji-dev/mitamama/issues/26))
 - Fix: the copy, edit and remove icons in the link tooltip are no longer almost invisible ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
+- Fix: copy, cut, paste and select all (`Cmd/Ctrl+C` etc.) now work in the link URL field
 - Fix: removing a link now always removes the whole link, even if only part of it is selected or it contains bold text. Double-clicking the toolbar link button no longer opens the URL field, and clearing the URL removes the link instead of leaving `[text]()` ([#28](https://github.com/jfuji-dev/mitamama/issues/28))
 
 ## 0.2.1

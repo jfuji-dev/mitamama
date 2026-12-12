@@ -36,7 +36,7 @@ export function buildWebviewHtml(options: {
   <link rel="stylesheet" href="${styleUri}">
   <title>Mitamama</title>
 </head>
-<body data-preview-style="${previewStyle.style}" data-color-mode="${previewStyle.colorMode}" data-mermaid-look="${previewStyle.mermaidLook}" data-mermaid-layout="${previewStyle.mermaidLayout}" data-mermaid-copy-theme="${previewStyle.mermaidCopyTheme}">
+<body data-preview-style="${previewStyle.style}" data-color-mode="${previewStyle.colorMode}" data-mermaid-look="${previewStyle.mermaidLook}" data-mermaid-layout="${previewStyle.mermaidLayout}" data-mermaid-color-mode="${previewStyle.mermaidColorMode}">
   <div id="app"></div>
   ${buildL10nScript()}
   <script type="module" nonce="${nonce}" src="${scriptUri}"></script>

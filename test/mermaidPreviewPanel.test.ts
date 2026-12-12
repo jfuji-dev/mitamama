@@ -14,7 +14,7 @@ const STYLE: PreviewStyleState = {
   colorMode: "light",
   mermaidLook: "handDrawn",
   mermaidLayout: "elk",
-  mermaidCopyTheme: "light",
+  mermaidColorMode: "editor",
 };
 
 function setup() {
@@ -190,7 +190,7 @@ describe("buildMermaidPreviewHtml", () => {
 
   it("プレビュー状態と context メニュー用の情報を body の data 属性に持たせる", () => {
     const html = build();
-    expect(html).toContain('data-mermaid-look="handDrawn" data-mermaid-layout="elk" data-mermaid-copy-theme="light"');
+    expect(html).toContain('data-mermaid-look="handDrawn" data-mermaid-layout="elk" data-mermaid-color-mode="editor"');
     const context = /data-vscode-context="([^"]+)"/.exec(html)?.[1].replace(/&quot;/g, '"');
     expect(JSON.parse(context!)).toEqual({ preventDefaultContextMenuItems: true, mermaidPreviewId: "abc123" });
   });

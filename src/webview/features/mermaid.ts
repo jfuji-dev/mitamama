@@ -7,11 +7,7 @@ import {
   codeBlockSchema,
 } from "@milkdown/kit/preset/commonmark";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import {
-  DEFAULT_MERMAID_COPY_THEME,
-  isMermaidCopyTheme,
-  type PreviewStyleState,
-} from "../../previewStyles";
+import type { PreviewStyleState } from "../../previewStyles";
 import { copyImageIcon, openInEditorIcon } from "../icons";
 import { showCopyFeedback } from "./copyFeedback";
 import { setTooltip } from "../codeBlockDom";
@@ -128,12 +124,12 @@ export async function renderMermaidForExport(
 }
 
 /**
- * mermaid 図の見た目（look）・レイアウトエンジン（layout）の変更を mermaid の
+ * mermaid 図の見た目（look）・レイアウトエンジン（layout）・配色の変更を mermaid の
  * 描画設定へ反映する。mermaid が一度も使われていなければ何もしない
  * （遅延読み込みのまま）。
  */
-export function configureLoadedMermaidSettings({ mermaidLook, mermaidLayout }: PreviewStyleState): void {
-  renderer?.configureMermaidLook(mermaidLook, mermaidLayout);
+export function configureLoadedMermaidSettings({ mermaidLook, mermaidLayout, mermaidColorMode }: PreviewStyleState): void {
+  renderer?.configureMermaidLook(mermaidLook, mermaidLayout, mermaidColorMode);
 }
 
 /**
@@ -341,11 +337,7 @@ async function copyMermaidImage(
   button.disabled = true;
   try {
     const mod = await loadRenderer();
-    const theme = document.body.dataset.mermaidCopyTheme ?? "";
-    const { svg, width, height, background } = await mod.renderMermaidForCopy(
-      source,
-      isMermaidCopyTheme(theme) ? theme : DEFAULT_MERMAID_COPY_THEME,
-    );
+    const { svg, width, height, background } = await mod.renderMermaidForCopy(source);
     await mod.copySvgAsPngToClipboard(svg, width, height, background);
     showCopyFeedback(button, "Image copied");
   } catch (error) {
