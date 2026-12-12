@@ -7,7 +7,7 @@ import type { CodePreviewRenderer } from "../editor";
 import { applyColorModeToBody, applyPaletteToStyle, exportPalette } from "../exportPalette";
 import { sanitizeSvg } from "../sanitizeSvg";
 import { exportCodeHighlightCss, renderCodeBlockForExport } from "./exportCodeBlock";
-import { markFormulasInDetachedClone } from "./exportFormulaZoom";
+import { markForPrintInDetachedClone } from "./exportPrintZoom";
 import { isMermaidLanguage, renderMermaidForExport } from "./mermaid";
 
 /**
@@ -30,7 +30,7 @@ export async function createExportSnapshot(options: {
   renderPreview: CodePreviewRenderer | undefined;
   codeLanguages: readonly LanguageDescription[];
   colorMode: ExportColorMode;
-  /** 印刷したときの本文の幅（CSS px）。はみ出すブロック数式に縮める倍率を書き込む（features/exportFormulaZoom.ts）。 */
+  /** 印刷したときの本文の幅（CSS px）。はみ出すブロック数式と表に縮める倍率を書き込む（features/exportPrintZoom.ts）。 */
   printWidth: number;
 }): Promise<ExportSnapshot> {
   const { root, withView, renderPreview, codeLanguages, colorMode, printWidth } = options;
@@ -51,7 +51,7 @@ export async function createExportSnapshot(options: {
     rerender: palette ? (info) => isMermaidLanguage(info.language) : undefined,
     renderCode: (info) => renderCodeBlockForExport(document, info.source, info.language, codeLanguages),
   });
-  await markFormulasInDetachedClone(clone, printWidth, root.clientWidth);
+  await markForPrintInDetachedClone(clone, printWidth, root.clientWidth);
   const htmlStyle = document.documentElement.getAttribute("style") ?? "";
   const bodyAttributes = Object.fromEntries(
     Array.from(document.body.attributes, (attr) => [attr.name, attr.value]),

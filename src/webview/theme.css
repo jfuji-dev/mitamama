@@ -184,9 +184,38 @@ body {
 }
 
 /*
- * 表は prosemirror-tables の tables.css で table-layout: fixed; overflow: hidden なので、
- * 列幅を超えた中身は表の端で切り取られる。インラインコードは white-space: break-spaces で
- * 空白でしか折り返さず、ハッシュ・URL・パスのように空白のない文字列が見切れていた（#19）。
+ * 表の列幅を内容に合わせる（#26）。prosemirror-tables の tables.css は table-layout: fixed で、
+ * 中身に関係なく全列が同じ幅になる。内容に合わせると列の多い表は本文の幅を超えるので、
+ * ページ全体ではなく表の中だけを横スクロールさせる。印刷では縮めて収める（styles/print.css）。
+ */
+#app .milkdown .ProseMirror table {
+  table-layout: auto;
+}
+#app .milkdown .milkdown-table-block .table-wrapper {
+  overflow-x: auto;
+}
+/*
+ * 行を追加する目印の線は表全体の幅を持ち、.table-wrapper の外を基準に置かれるので、そのままだと
+ * 広い表では本文の外まで伸びてページ全体が横スクロールしてしまう。ここで切り取る。
+ * 左 88px・右 48px は、表の端からはみ出して出るハンドルやボタンまで切らないためのゆとり
+ * （本文の左右に必ずある空きと同じ。上の .ProseMirror の padding を参照）。margin で打ち消すので
+ * 表の位置は変わらない。
+ */
+#app .milkdown .milkdown-table-block > div {
+  position: relative;
+  margin-inline: -88px -48px;
+  padding-inline: 88px 48px;
+  overflow-x: clip;
+}
+/* 日本語はどの文字でも折り返せるため、隣に長い列があると「名前」のような短い見出しまで割れる */
+#app .milkdown .ProseMirror th {
+  word-break: keep-all;
+}
+
+/*
+ * インラインコードは white-space: break-spaces で
+ * 空白でしか折り返さず、ハッシュ・URL・パスのように空白のない文字列があると、
+ * 表の端で見切れたり列がそのぶん広がったりする（#19）。
  * セル内のインラインコードだけ、どこでも折り返せるようにする。
  */
 #app .milkdown .milkdown-table-block :is(td, th) code {
