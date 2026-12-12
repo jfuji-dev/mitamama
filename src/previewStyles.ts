@@ -12,12 +12,13 @@ export type PreviewStyle = (typeof PREVIEW_STYLES)[number]["value"];
 /** VSCode の現在のカラーテーマから導いた明暗。GitHub スタイルの light/dark 切り替えに使う。 */
 export type ColorMode = "light" | "dark";
 
-/** 配色スタイル（設定値）・カラーモード（テーマ由来）・mermaid 図の見た目/レイアウト/コピー時の配色の組。Webview の表示状態そのもの。 */
+/** 配色スタイル（設定値）・カラーモード（テーマ由来）・mermaid 図の見た目/レイアウト/配色/コピー時の配色の組。Webview の表示状態そのもの。 */
 export interface PreviewStyleState {
   style: PreviewStyle;
   colorMode: ColorMode;
   mermaidLook: MermaidLook;
   mermaidLayout: MermaidLayout;
+  mermaidColorMode: MermaidColorMode;
   mermaidCopyTheme: MermaidCopyTheme;
 }
 
@@ -64,6 +65,26 @@ export const DEFAULT_MERMAID_LAYOUT: MermaidLayout = "dagre";
 
 export function isMermaidLayout(value: string): value is MermaidLayout {
   return MERMAID_LAYOUTS.some((l) => l.value === value);
+}
+
+/**
+ * 画面に表示する mermaid 図の配色の一覧。PREVIEW_STYLES と同じパターン。
+ * "editor" は VSCode のカラーテーマに追従し、"light" / "dark" はテーマに関係なく決まった配色
+ * （webview/exportPalette.ts。HTML / PDF の書き出しと同じ表）で、図の背景も塗る。
+ */
+export const MERMAID_COLOR_MODES = [
+  { value: "editor", label: "Same as editor" },
+  { value: "light", label: "Light (white background)" },
+  { value: "dark", label: "Dark (dark background)" },
+] as const;
+
+export type MermaidColorMode = (typeof MERMAID_COLOR_MODES)[number]["value"];
+
+/** これまでと同じ、カラーテーマに追従する見た目を既定にする。 */
+export const DEFAULT_MERMAID_COLOR_MODE: MermaidColorMode = "editor";
+
+export function isMermaidColorMode(value: string): value is MermaidColorMode {
+  return MERMAID_COLOR_MODES.some((m) => m.value === value);
 }
 
 /**

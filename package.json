@@ -246,6 +246,21 @@
           "default": "dagre",
           "description": "%config.mermaidLayout.description%"
         },
+        "mitamama.mermaidColorMode": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "light",
+            "dark"
+          ],
+          "enumDescriptions": [
+            "%config.mermaidColorMode.enum.editor%",
+            "%config.mermaidColorMode.enum.light%",
+            "%config.mermaidColorMode.enum.dark%"
+          ],
+          "default": "editor",
+          "description": "%config.mermaidColorMode.description%"
+        },
         "mitamama.mermaidCopyTheme": {
           "type": "string",
           "enum": [

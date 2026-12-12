@@ -138,6 +138,7 @@ const THEME_KIND_CLASSES = ["vscode-light", "vscode-dark", "vscode-high-contrast
  * `<body>` の属性を、書き出す配色の明暗に合わせる。
  *  - class / data-vscode-theme-kind: VSCode のテーマ種別（mermaid の明暗判定や既定スタイルが見る）
  *  - data-color-mode: GitHub スタイルのライト / ダーク切り替え（styles/github.css）
+ *  - data-mermaid-color-mode: 図も本文と同じ配色で描き直すので、画面用に固定した図の背景（theme.css）を外す
  */
 export function applyColorModeToBody(
   attributes: Record<string, string>,
@@ -151,5 +152,6 @@ export function applyColorModeToBody(
     class: [...classes, `vscode-${mode}`].join(" "),
     "data-vscode-theme-kind": `vscode-${mode}`,
     "data-color-mode": mode,
+    "data-mermaid-color-mode": "editor",
   };
 }

@@ -127,7 +127,8 @@ onHostMessage<ToMermaidPreview>((message) => {
       document.body.dataset.colorMode = message.colorMode;
       document.body.dataset.mermaidLook = message.mermaidLook;
       document.body.dataset.mermaidLayout = message.mermaidLayout;
-      configureMermaidLook(message.mermaidLook, message.mermaidLayout);
+      document.body.dataset.mermaidColorMode = message.mermaidColorMode;
+      configureMermaidLook(message.mermaidLook, message.mermaidLayout, message.mermaidColorMode);
       void render();
       return;
 
@@ -137,7 +138,7 @@ onHostMessage<ToMermaidPreview>((message) => {
   }
 });
 
-// mermaid 図の配色は VSCode のカラーテーマ由来なので、テーマ変更時に描き直す。
+// mermaid 図の配色は（既定では）VSCode のカラーテーマ由来なので、テーマ変更時に描き直す。
 onMermaidThemeChange(() => void render());
 
 void render();

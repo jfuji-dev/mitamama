@@ -401,6 +401,24 @@ body {
 }
 
 /*
+ * mermaid 図の配色をライト / ダークに固定したとき（設定 mitamama.mermaidColorMode、#29）は、
+ * 本文の背景と明暗が逆でも読めるように、図の背景も塗る。色は図の配色の元にしている
+ * exportPalette.ts の --vscode-editor-background と同じ値。
+ */
+body:is([data-mermaid-color-mode="light"], [data-mermaid-color-mode="dark"])
+  .milkdown-code-block
+  .preview:has(> svg[id^="mermaid-"]) {
+  padding: 16px;
+  border-radius: 6px;
+}
+body[data-mermaid-color-mode="light"] .milkdown-code-block .preview:has(> svg[id^="mermaid-"]) {
+  background: #ffffff;
+}
+body[data-mermaid-color-mode="dark"] .milkdown-code-block .preview:has(> svg[id^="mermaid-"]) {
+  background: #1f1f1f;
+}
+
+/*
  * Mermaid の構文エラー表示。mermaid 本体の描画（図）はプレビュースタイルの
  * 明暗（--crepe-color-background 等）に追従するが、エラー時のこの表示は
  * one-dark 系の固定色のままにしている。彩度の高い赤 (#e06c75) は明暗どちらの

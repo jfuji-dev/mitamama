@@ -19,6 +19,14 @@ body {
   color: var(--vscode-editor-foreground);
 }
 
+/* 図の配色を固定したとき（mitamama.mermaidColorMode）の背景。theme.css の同じ指定と値を揃える。 */
+body[data-mermaid-color-mode="light"] .mermaid-preview-viewport {
+  background: #ffffff;
+}
+body[data-mermaid-color-mode="dark"] .mermaid-preview-viewport {
+  background: #1f1f1f;
+}
+
 /* display: flex 等を指定した要素でも hidden 属性（構文エラー時の表示切り替え）を効かせる。 */
 [hidden] {
   display: none !important;

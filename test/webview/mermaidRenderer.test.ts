@@ -42,7 +42,7 @@ describe("configureMermaidLook", () => {
     document.documentElement.style.setProperty("--vscode-font-family", "Menlo");
     document.body.classList.add("vscode-dark");
     try {
-      configureMermaidLook("classic", "dagre");
+      configureMermaidLook("classic", "dagre", "editor");
       expect(mermaid.initialize).toHaveBeenCalledWith(
         expect.objectContaining({ theme: "base", securityLevel: "strict", startOnLoad: false }),
       );
@@ -55,28 +55,28 @@ describe("configureMermaidLook", () => {
   });
 
   it("ライトテーマでは darkMode: false", () => {
-    configureMermaidLook("classic", "dagre");
+    configureMermaidLook("classic", "dagre", "editor");
     const options = vi.mocked(mermaid.initialize).mock.calls.at(-1)?.[0];
     expect(options?.themeVariables).toMatchObject({ darkMode: false });
   });
 
   it("VSCode 純正プレビューに揃えるため htmlLabels: true を使う", () => {
-    configureMermaidLook("classic", "dagre");
+    configureMermaidLook("classic", "dagre", "editor");
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ htmlLabels: true }));
   });
 
   it("構文エラー時に一時要素を body に残さないよう suppressErrorRendering: true を使う", () => {
-    configureMermaidLook("classic", "dagre");
+    configureMermaidLook("classic", "dagre", "editor");
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ suppressErrorRendering: true }));
   });
 
   it.each(["classic", "handDrawn", "neo"] as const)("look %s をそのまま mermaid へ渡す", (look) => {
-    configureMermaidLook(look, "dagre");
+    configureMermaidLook(look, "dagre", "editor");
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ look }));
   });
 
   it("flowchart/sequence/gantt/pie のカスタム値は指定せず mermaid の既定値に任せる", () => {
-    configureMermaidLook("classic", "dagre");
+    configureMermaidLook("classic", "dagre", "editor");
     const options = vi.mocked(mermaid.initialize).mock.calls.at(-1)?.[0];
     expect(options).not.toHaveProperty("flowchart");
     expect(options).not.toHaveProperty("sequence");
@@ -85,8 +85,34 @@ describe("configureMermaidLook", () => {
   });
 
   it.each(["dagre", "elk"] as const)("layout %s をそのまま mermaid へ渡す", (layout) => {
-    configureMermaidLook("classic", layout);
+    configureMermaidLook("classic", layout, "editor");
     expect(mermaid.initialize).toHaveBeenCalledWith(expect.objectContaining({ layout }));
+  });
+});
+
+describe("配色の固定（mermaidColorMode）", () => {
+  afterEach(() => configureMermaidLook("classic", "dagre", "editor"));
+
+  it.each([
+    ["light", "#ffffff", false],
+    ["dark", "#1f1f1f", true],
+  ] as const)("%s は VSCode のテーマに関係なく決まった配色にする", (mode, background, darkMode) => {
+    document.body.classList.add(mode === "light" ? "vscode-dark" : "vscode-light");
+    try {
+      configureMermaidLook("classic", "dagre", mode);
+      const options = vi.mocked(mermaid.initialize).mock.calls.at(-1)?.[0];
+      expect(options?.themeVariables).toMatchObject({ background, darkMode });
+    } finally {
+      document.body.className = "";
+    }
+  });
+
+  it("「画面と同じ」で画像にするときは、固定した配色の背景で塗る", async () => {
+    configureMermaidLook("classic", "dagre", "dark");
+    renderMock.mockResolvedValue(
+      svgResult('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><g></g></svg>'),
+    );
+    expect((await renderMermaidForCopy("graph TD; A-->B", "editor")).background).toBe("#1f1f1f");
   });
 });
 

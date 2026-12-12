@@ -128,12 +128,12 @@ export async function renderMermaidForExport(
 }
 
 /**
- * mermaid 図の見た目（look）・レイアウトエンジン（layout）の変更を mermaid の
+ * mermaid 図の見た目（look）・レイアウトエンジン（layout）・配色の変更を mermaid の
  * 描画設定へ反映する。mermaid が一度も使われていなければ何もしない
  * （遅延読み込みのまま）。
  */
-export function configureLoadedMermaidSettings({ mermaidLook, mermaidLayout }: PreviewStyleState): void {
-  renderer?.configureMermaidLook(mermaidLook, mermaidLayout);
+export function configureLoadedMermaidSettings({ mermaidLook, mermaidLayout, mermaidColorMode }: PreviewStyleState): void {
+  renderer?.configureMermaidLook(mermaidLook, mermaidLayout, mermaidColorMode);
 }
 
 /**

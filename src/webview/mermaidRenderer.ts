@@ -1,10 +1,13 @@
 import { t } from "./l10n";
+import { exportPalette } from "./exportPalette";
 import { sanitizeSvg } from "./sanitizeSvg";
 import mermaid from "mermaid";
 import {
+  DEFAULT_MERMAID_COLOR_MODE,
   DEFAULT_MERMAID_COPY_THEME,
   DEFAULT_MERMAID_LAYOUT,
   DEFAULT_MERMAID_LOOK,
+  type MermaidColorMode,
   type MermaidCopyTheme,
   type MermaidLayout,
   type MermaidLook,
@@ -18,15 +21,20 @@ import {
  *
  * flowchart/sequence/gantt/pie 等のレイアウト値は一切指定しない（「加工をしない」
  * 方針。look/layout は例外で、既定値は VSCode 本家と同じ見た目になる値にしてある）。
- * 配色（theme/themeVariables）は VSCode のカラーテーマに追従させる
- * （resolveVscodeMermaidTheme 参照）。
+ * 配色（theme/themeVariables）は、既定では VSCode のカラーテーマに追従させ、設定で
+ * ライト / ダークに固定できる（resolveMermaidTheme 参照）。
  *
  * securityLevel: "strict" は既定値だが明示しておく。Markdown は他人が
  * 書いたファイルを開くこともあり得るため、ラベルへの HTML 埋め込みや
  * click ディレクティブでの JS 実行（loose/antiscript で許可される）は
  * 許さない。
  */
-function buildMermaidInitOptions(look: MermaidLook, layout: MermaidLayout, htmlLabels: boolean) {
+function buildMermaidInitOptions(
+  look: MermaidLook,
+  layout: MermaidLayout,
+  colorMode: MermaidColorMode,
+  htmlLabels: boolean,
+) {
   return {
     startOnLoad: false,
     securityLevel: "strict" as const,
@@ -38,8 +46,8 @@ function buildMermaidInitOptions(look: MermaidLook, layout: MermaidLayout, htmlL
     // 入力が続けられなくなっていた（#8）。true にすると mermaid が一時要素を
     // 片付けてから reject する。エラーはプレビュー欄に renderMermaidError で出す。
     suppressErrorRendering: true,
-    // 配色は VSCode のカラーテーマから都度算出する（ダークテーマで図が見にくくならないように）。
-    ...resolveVscodeMermaidTheme(),
+    // "editor" の配色は VSCode のカラーテーマから都度算出する（ダークテーマで図が見にくくならないように）。
+    ...resolveMermaidTheme(colorMode),
     // 見た目（look）・レイアウトエンジン（layout）はメニュー/設定で選べる
     // ようにしてある（menu.ts の "mermaid の見た目" セクション参照）。
     //
@@ -76,7 +84,7 @@ function buildMermaidInitOptions(look: MermaidLook, layout: MermaidLayout, htmlL
 }
 
 /**
- * コピー用画像の配色と背景色。"editor" は画面の配色のまま、それ以外は VSCode の
+ * コピー用画像の配色と背景色。"editor" は画面の図の配色（mermaidColorMode）のまま、それ以外は VSCode の
  * テーマに依存しない mermaid 組み込みのテーマを使う。
  */
 function resolveCopyAppearance(copyTheme: MermaidCopyTheme) {
@@ -86,17 +94,25 @@ function resolveCopyAppearance(copyTheme: MermaidCopyTheme) {
     case "dark":
       return { overrides: { theme: "dark" as const, themeVariables: {} }, background: "#1f1f1f" };
     case "editor":
-      return { overrides: {}, background: resolveCssColor(["--vscode-editor-background"]) ?? "#ffffff" };
+      return {
+        overrides: {},
+        background:
+          exportPalette(currentColorMode)?.["--vscode-editor-background"] ??
+          resolveCssColor(["--vscode-editor-background"]) ??
+          "#ffffff",
+      };
   }
 }
 
-/** 直近に configureMermaidLook へ渡された look/layout。renderMermaidForCopy が一時的な再初期化に使う。 */
+/** 直近に configureMermaidLook へ渡された look/layout/colorMode。renderMermaidForCopy が一時的な再初期化に使う。 */
 let currentLook: MermaidLook = (document.body.dataset.mermaidLook as MermaidLook | undefined) ?? DEFAULT_MERMAID_LOOK;
 let currentLayout: MermaidLayout =
   (document.body.dataset.mermaidLayout as MermaidLayout | undefined) ?? DEFAULT_MERMAID_LAYOUT;
+let currentColorMode: MermaidColorMode =
+  (document.body.dataset.mermaidColorMode as MermaidColorMode | undefined) ?? DEFAULT_MERMAID_COLOR_MODE;
 
 /**
- * mermaid 図の見た目（look）・レイアウトエンジン（layout）の切り替えに合わせて
+ * mermaid 図の見た目（look）・レイアウトエンジン（layout）・配色（colorMode）の切り替えに合わせて
  * mermaid の描画設定を更新する。
  *
  * 注意: mermaid.initialize は以降の render() 呼び出しにのみ効き、既に
@@ -104,10 +120,11 @@ let currentLayout: MermaidLayout =
  * （features/mermaid.ts の refreshMermaidPreviews）が、この呼び出しの直後に
  * 既存のプレビューを再描画する処理を合わせて行う。
  */
-export function configureMermaidLook(look: MermaidLook, layout: MermaidLayout): void {
+export function configureMermaidLook(look: MermaidLook, layout: MermaidLayout, colorMode: MermaidColorMode): void {
   currentLook = look;
   currentLayout = layout;
-  mermaid.initialize(buildMermaidInitOptions(look, layout, true));
+  currentColorMode = colorMode;
+  mermaid.initialize(buildMermaidInitOptions(look, layout, colorMode, true));
 }
 
 /**
@@ -119,9 +136,19 @@ export function configureMermaidLook(look: MermaidLook, layout: MermaidLayout): 
  *
  * mermaid は themeVariables の色を自前でパースする（CSS の var() や色名は解釈できない）ため、
  * 一旦ダミー要素の color に当ててブラウザに解決させ、#rrggbb(aa) 形式に変換してから渡す。
+ *
+ * colorMode が "light" / "dark" のときは、画面の --vscode-* の代わりに配色表（exportPalette.ts）から
+ * 色を引く。HTML / PDF をその配色で書き出したときの図と同じ色になる。
  */
-function resolveVscodeMermaidTheme(): { theme: "base"; themeVariables: Record<string, string | boolean> } {
-  return { theme: "base", themeVariables: buildVscodeThemeVariables() };
+function resolveMermaidTheme(colorMode: MermaidColorMode): {
+  theme: "base";
+  themeVariables: Record<string, string | boolean>;
+} {
+  const palette = exportPalette(colorMode);
+  return {
+    theme: "base",
+    themeVariables: palette ? themeVariablesFromPalette(palette, colorMode === "dark") : buildVscodeThemeVariables(),
+  };
 }
 
 /** 本家と同じく、Webview の body に VSCode が付けるクラスでダークテーマかどうかを判定する。 */
@@ -262,7 +289,7 @@ export function onMermaidThemeChange(listener: () => void): void {
       return;
     }
     fingerprint = next;
-    configureMermaidLook(currentLook, currentLayout);
+    configureMermaidLook(currentLook, currentLayout, currentColorMode);
     for (const notify of themeChangeListeners) {
       notify();
     }
@@ -278,7 +305,7 @@ const themeChangeListeners = new Set<() => void>();
 let themeObserver: MutationObserver | undefined;
 
 // テーマ変数の定数定義より後で呼ぶ（モジュール評価順の都合）。
-configureMermaidLook(currentLook, currentLayout);
+configureMermaidLook(currentLook, currentLayout, currentColorMode);
 
 /**
  * SVG のルート要素へ、実寸の width/height(px) を明示的に設定する。
@@ -389,7 +416,7 @@ export function renderMermaidWithThemeVariables(
 ): Promise<string> {
   const result = renderQueue.then(async () => {
     mermaid.initialize({
-      ...buildMermaidInitOptions(currentLook, currentLayout, true),
+      ...buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, true),
       theme: "base",
       themeVariables,
     });
@@ -397,7 +424,7 @@ export function renderMermaidWithThemeVariables(
       const { svg } = await mermaid.render(`mermaid-export-${++renderCount}`, source);
       return sanitizeSvg(svg);
     } finally {
-      mermaid.initialize(buildMermaidInitOptions(currentLook, currentLayout, true));
+      mermaid.initialize(buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, true));
     }
   });
   renderQueue = result.then(
@@ -430,7 +457,7 @@ export function renderMermaidForCopy(
 ): Promise<{ svg: string; width: number; height: number; background: string }> {
   const result = renderQueue.then(async () => {
     const { overrides, background } = resolveCopyAppearance(copyTheme);
-    mermaid.initialize({ ...buildMermaidInitOptions(currentLook, currentLayout, false), ...overrides });
+    mermaid.initialize({ ...buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, false), ...overrides });
     try {
       const { svg } = await mermaid.render(`mermaid-copy-${++renderCount}`, source);
       const sized = sizeSvgForRaster(sanitizeSvg(svg));
@@ -439,7 +466,7 @@ export function renderMermaidForCopy(
       }
       return { ...sized, background };
     } finally {
-      mermaid.initialize(buildMermaidInitOptions(currentLook, currentLayout, true));
+      mermaid.initialize(buildMermaidInitOptions(currentLook, currentLayout, currentColorMode, true));
     }
   });
   renderQueue = result.then(

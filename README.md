@@ -63,7 +63,8 @@ You can change these in Settings. The style, mermaid and image folder settings a
 | `mitamama.previewStyle` | Color style: `default` (follows your theme) or `github` | `default` |
 | `mitamama.mermaidLook` | Look of mermaid diagrams: `classic`, `handDrawn` or `neo` | `classic` |
 | `mitamama.mermaidLayout` | Layout engine: `dagre` (curved edges) or `elk` (right-angled edges) | `dagre` |
-| `mitamama.mermaidCopyTheme` | Colors when copying a diagram as an image: `light`, `dark` or `editor` | `light` |
+| `mitamama.mermaidColorMode` | Colors of diagrams in the editor: `editor` (follows your VS Code color theme), `light` (white background) or `dark` | `editor` |
+| `mitamama.mermaidCopyTheme` | Colors when copying a diagram as an image: `light`, `dark` or `editor` (same as on screen) | `light` |
 | `mitamama.imageFolder` | Folder for pasted images, relative to the Markdown file | `img` |
 | `mitamama.html.colorMode` | Colors of exported HTML files: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |
 | `mitamama.pdf.colorMode` | Colors of exported PDFs: `light` (white background), `dark` or `editor` (same as your VS Code color theme) | `light` |

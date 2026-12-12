@@ -13,7 +13,7 @@ function fakeWebview() {
 }
 
 function build(
-  previewStyle = { style: "github", colorMode: "light", mermaidLook: "classic", mermaidLayout: "dagre", mermaidCopyTheme: "light" } as const,
+  previewStyle = { style: "github", colorMode: "light", mermaidLook: "classic", mermaidLayout: "dagre", mermaidColorMode: "editor", mermaidCopyTheme: "light" } as const,
 ) {
   return buildWebviewHtml({
     webview: fakeWebview(),
@@ -63,14 +63,14 @@ describe("buildWebviewHtml", () => {
 
   it("プレビュー状態を body の data 属性に反映する", () => {
     expect(
-      build({ style: "github", colorMode: "light", mermaidLook: "classic", mermaidLayout: "dagre", mermaidCopyTheme: "light" }),
+      build({ style: "github", colorMode: "light", mermaidLook: "classic", mermaidLayout: "dagre", mermaidColorMode: "editor", mermaidCopyTheme: "light" }),
     ).toContain(
-      '<body data-preview-style="github" data-color-mode="light" data-mermaid-look="classic" data-mermaid-layout="dagre" data-mermaid-copy-theme="light">',
+      '<body data-preview-style="github" data-color-mode="light" data-mermaid-look="classic" data-mermaid-layout="dagre" data-mermaid-color-mode="editor" data-mermaid-copy-theme="light">',
     );
     expect(
-      build({ style: "default", colorMode: "dark", mermaidLook: "neo", mermaidLayout: "elk", mermaidCopyTheme: "light" } as never),
+      build({ style: "default", colorMode: "dark", mermaidLook: "neo", mermaidLayout: "elk", mermaidColorMode: "editor", mermaidCopyTheme: "light" } as never),
     ).toContain(
-      '<body data-preview-style="default" data-color-mode="dark" data-mermaid-look="neo" data-mermaid-layout="elk" data-mermaid-copy-theme="light">',
+      '<body data-preview-style="default" data-color-mode="dark" data-mermaid-look="neo" data-mermaid-layout="elk" data-mermaid-color-mode="editor" data-mermaid-copy-theme="light">',
     );
   });
 });
