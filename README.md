@@ -50,6 +50,7 @@ Add `"*.markdown"` the same way to cover `.markdown` files too.
 - **Page breaks** (PDF export and printing): insert one from the slash menu (`/`) → **Advanced → Page break**. It is saved as `<div style="break-before: page;"></div>`. An empty `div` with `page-break-after: always` also works. Put it on its own line with blank lines around it; inside lists, quotes and tables it stays as text.
 - **Links**: `Cmd+Click` (`Ctrl+Click` on Windows / Linux) to open. Other Markdown files open in Mitamama.
 - **Dollar signs**: `$...$` and `$$...$$` are treated as math. To write amounts like `$100`, escape them as `\$100`.
+- **Remove math**: click an inline formula and press the crossed-out Σ button to turn it back into text.
 - **Front matter**: insert it from the slash menu (`/`) → **Advanced → Front Matter**.
 - **Diffs**: move between changes with the ↑ / ↓ buttons in the title bar, or `Shift+Alt+F5` / `Alt+F5`.
 

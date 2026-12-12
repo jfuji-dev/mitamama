@@ -70,6 +70,14 @@ export const pageBreakMenuIcon = `
   </svg>
 `;
 
+/** 数式の編集欄に追加する「数式を解除」ボタンのアイコン。ツールバーの Σ に斜線を引いたもの。 */
+export const removeMathIcon = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M18 4H6v2l6.5 6L6 18v2h12v-3h-7l5-5-5-5h7V4z"></path>
+    <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3 3l18 18"></path>
+  </svg>
+`;
+
 /** 選択ツールバーに追加する見出しボタン（H1〜H6）のアイコン。 */
 export const headingIcon = (level: number): string => `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">

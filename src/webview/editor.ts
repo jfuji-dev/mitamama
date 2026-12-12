@@ -28,6 +28,7 @@ import { imageBlockSchemaWithAlt } from "./features/imageBlock";
 import { uploadImageFile } from "./features/imageUpload";
 import { configureLinkRemoval, emptyLinkRemovalPlugin, stableLinkTooltipPlugin } from "./features/linkRemoval";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
+import { mathRemovalPlugin } from "./features/mathRemoval";
 import { insertMermaidBlock, renderMermaidPreview } from "./features/mermaid";
 import { insertPageBreak, pageBreakSchema, remarkPageBreakPlugin } from "./features/pageBreak";
 import { footnoteMenuIcon, frontmatterMenuIcon, mermaidMenuIcon, pageBreakMenuIcon } from "./icons";
@@ -175,6 +176,8 @@ export async function createMarkdownEditor(options: {
   crepe.editor.config(configureLinkRemoval);
   crepe.editor.use(emptyLinkRemovalPlugin);
   crepe.editor.use(stableLinkTooltipPlugin);
+  // 文中の数式を編集欄から解除できるようにする（features/mathRemoval.ts）。
+  crepe.editor.use(mathRemovalPlugin);
   crepe.editor.use(footnoteReferenceSchemaWithLink);
   crepe.editor.use(footnoteDefinitionSchemaWithLink);
   crepe.editor.use(createDiffViewPlugin(() => options.onDiffDecorationsChange?.()));
