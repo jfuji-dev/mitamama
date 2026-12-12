@@ -63,3 +63,61 @@ describe("setMarkdown", () => {
     expect(changes).toEqual([]);
   });
 });
+
+/** 段落や見出しの先頭で 1 文字ずつ打つ（入力ルールを通す）。 */
+function typeAt(pos: number, text: string): void {
+  setCursor(pos);
+  editor.withView((view) => {
+    for (const ch of text) {
+      const { from, to } = view.state.selection;
+      const insert = () => view.state.tr.insertText(ch, from, to);
+      if (!view.someProp("handleTextInput", (handle) => handle(view, from, to, ch, insert))) {
+        view.dispatch(insert());
+      }
+    }
+  });
+}
+
+const firstBlock = () =>
+  editor.withView((view) => {
+    const node = view.state.doc.firstChild!;
+    return { type: node.type.name, level: node.attrs.level as number | undefined, text: node.textContent };
+  });
+
+describe("見出しのレベル", () => {
+  it.each([
+    ["# ", 1],
+    ["## ", 2],
+    ["### ", 3],
+    ["###### ", 6],
+  ])("見出しの行頭で %j と打つと、今のレベルに関係なく H%i になる", (typed, level) => {
+    editor.setMarkdown("## Title\n");
+    typeAt(1, typed);
+    expect(firstBlock()).toEqual({ type: "heading", level, text: "Title" });
+  });
+
+  it("段落の行頭で打つと見出しになる", () => {
+    editor.setMarkdown("Title\n");
+    typeAt(1, "### ");
+    expect(firstBlock()).toEqual({ type: "heading", level: 3, text: "Title" });
+  });
+
+  it("7 個以上の # は見出しにしない", () => {
+    editor.setMarkdown("Title\n");
+    typeAt(1, "####### ");
+    expect(firstBlock()).toMatchObject({ type: "paragraph", text: "####### Title" });
+  });
+
+  it("ツールバーのボタンで文字を残したまま変わり、同じレベルをもう一度押すと段落に戻る", () => {
+    editor.setMarkdown("## Title\n");
+    editor.withView((view) => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 4))));
+    const press = (level: number) =>
+      document
+        .querySelector(`[data-toolbar-item="heading-${level}"]`)!
+        .dispatchEvent(new Event("pointerdown", { bubbles: true, cancelable: true }));
+    press(4);
+    expect(firstBlock()).toEqual({ type: "heading", level: 4, text: "Title" });
+    press(4);
+    expect(firstBlock()).toMatchObject({ type: "paragraph", text: "Title" });
+  });
+});

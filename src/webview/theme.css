@@ -193,6 +193,26 @@ body {
 }
 
 /*
+ * 選択ツールバー。アイコンの色はリンクのツールチップと同じ理由で濃くする
+ * （オンの項目は Crepe の強調色のまま）。見出しのボタン（#27）を足したぶん横に長いので、
+ * 見出しの間隔を詰め、狭い幅では折り返す。
+ */
+#app .milkdown .milkdown-toolbar {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+#app .milkdown .milkdown-toolbar .toolbar-item:not(.active) svg {
+  color: var(--crepe-color-on-surface-variant);
+  fill: var(--crepe-color-on-surface-variant);
+}
+#app .milkdown .milkdown-toolbar .toolbar-item[data-toolbar-item^="heading-"] {
+  margin-inline: 1px;
+}
+#app .milkdown .milkdown-toolbar .toolbar-item[data-toolbar-item="heading-1"] {
+  margin-left: 6px;
+}
+
+/*
  * 表の列幅を内容に合わせる（#26）。prosemirror-tables の tables.css は table-layout: fixed で、
  * 中身に関係なく全列が同じ幅になる。内容に合わせると列の多い表は本文の幅を超えるので、
  * ページ全体ではなく表の中だけを横スクロールさせる。印刷では縮めて収める（styles/print.css）。

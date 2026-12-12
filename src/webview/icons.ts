@@ -70,6 +70,13 @@ export const pageBreakMenuIcon = `
   </svg>
 `;
 
+/** 選択ツールバーに追加する見出しボタン（H1〜H6）のアイコン。 */
+export const headingIcon = (level: number): string => `
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <text x="12" y="17.5" font-size="15" font-weight="600" text-anchor="middle">H${level}</text>
+  </svg>
+`;
+
 /** mermaid ブロックのツールバーに追加する「画像としてコピー」ボタンのアイコン。 */
 export const copyImageIcon = `
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
