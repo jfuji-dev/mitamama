@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
+import type { NodeSelection } from "@milkdown/kit/prose/state";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarkdownEditor } from "../../src/webview/editor";
 
 // vscodeApi.ts は読み込み時に acquireVsCodeApi を呼ぶので、先に用意してから動的に import する。
 const postMessage = vi.fn();
 vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage, getState: () => undefined, setState: () => {} }));
+// jsdom には scrollIntoView も無い。
+const scrollIntoView = vi.fn();
+Element.prototype.scrollIntoView = scrollIntoView;
+// jsdom には DragEvent が無い（Milkdown のアップロード用プラグインが instanceof で見る）。
+vi.stubGlobal("DragEvent", class {});
 // jsdom はレイアウトを持たないので、フォーカス時のカーソル描画・スクロールが使う API を補う。
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
@@ -20,25 +26,29 @@ beforeEach(async () => {
   editor = await createMarkdownEditor({ root, onMarkdownChange: () => {} });
 });
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  editor.withView((view) => view.destroy());
+  document.body.replaceChildren();
+});
 
-/** `text` の先頭（空文字なら最初の空段落の中）に、エクスプローラーから落としたことにする。 */
-function drop(text: string, uris: string[]): boolean {
+/**
+ * `text` の先頭（空文字なら最初の空段落の中）に、エクスプローラーから落としたことにする。
+ * null なら本文の外。本物と同じく DOM のイベントとして送り、処理したかどうかを返す。
+ */
+function drop(text: string | null, uris: string[], on?: string, offset = 0): boolean {
   return editor.withView((view) => {
     let pos = -1;
     view.state.doc.descendants((node, at) => {
-      if (pos < 0 && node.isTextblock && node.textContent === text) pos = at + 1;
+      if (pos < 0 && node.isTextblock && node.textContent === text) pos = at + 1 + offset;
     });
     // jsdom はレイアウトを持たないので、座標から位置を求める所だけ差し替える。
-    vi.spyOn(view, "posAtCoords").mockReturnValue({ pos, inside: -1 });
-    const event = {
-      type: "drop",
-      preventDefault: () => {},
-      clientX: 0,
-      clientY: 0,
+    vi.spyOn(view, "posAtCoords").mockReturnValue(text === null ? null : { pos, inside: -1 });
+    const event = Object.assign(new MouseEvent("drop", { bubbles: true, cancelable: true }), {
       dataTransfer: { getData: (type: string) => (type === "application/vnd.code.uri-list" ? uris.join("\r\n") : "") },
-    } as unknown as DragEvent;
-    return view.someProp("handleDOMEvents", (handlers) => handlers.drop?.(view, event) || undefined) ?? false;
+    });
+    const target = text === null ? document.body : on ? view.dom.querySelector(on)! : view.dom;
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
   })!;
 }
 
@@ -109,12 +119,70 @@ describe("エクスプローラーからの画像のドロップ", () => {
 
   it("表のセルでは、文中の画像としてセルの中に入れる", async () => {
     editor.setMarkdown("| a | b |\n| - | - |\n| 1 | 2 |\n");
-    drop("2", ["file:///w/a.png"]);
+    // 表のノードビューはイベントを ProseMirror に渡さないので、セルの上に落とす
+    expect(drop("2", ["file:///w/a.png"], "td p")).toBe(true);
     resolveImageUpload(requests()[0].requestId, "a.png");
     await flush();
 
     expect(outline()).toContain("image:a.png");
     expect(outline()?.some((item) => item.startsWith("image-block"))).toBe(false);
+  });
+
+  it("本文の外（下の余白）に落としたら、末尾に入れる", async () => {
+    editor.setMarkdown("one\n");
+    expect(drop(null, ["file:///w/a.png"])).toBe(true);
+    resolveImageUpload(requests()[0].requestId, "a.png");
+    await flush();
+
+    expect(outline()?.slice(0, 2)).toEqual(["paragraph:one", "image-block:a.png"]);
+  });
+
+  it("入れた画像（複数なら最後）を選択し、見える所までスクロールする", async () => {
+    editor.setMarkdown("one\n\ntwo\n\nthree\n");
+    scrollIntoView.mockClear();
+    drop("three", ["file:///w/a.png", "file:///w/b.png"]);
+    for (const { requestId, uri } of requests()) resolveImageUpload(requestId, uri.slice(-5));
+    await flush();
+
+    const selected = editor.withView(({ state }) => (state.selection as NodeSelection).node?.attrs.src);
+    expect(selected).toBe("b.png");
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("フロントマターに落としたら、その直後に入れる", async () => {
+    editor.setMarkdown("---\ntitle: x\n---\n\none\n");
+    expect(drop("title: x", ["file:///w/a.png"])).toBe(true);
+    resolveImageUpload(requests()[0].requestId, "a.png");
+    await flush();
+
+    expect(outline()?.slice(0, 3)).toEqual(["frontmatter:title: x", "image-block:a.png", "paragraph:one"]);
+  });
+
+  it("表のセルの余白（段落の外）に落としても、セルの中に入れる", async () => {
+    editor.setMarkdown("| a | b |\n| - | - |\n| 1 | 2 |\n");
+    drop("2", ["file:///w/a.png"], "td", -1);
+    resolveImageUpload(requests()[0].requestId, "a.png");
+    await flush();
+
+    expect(outline()).toContain("image:a.png");
+  });
+
+  it("リストの項目の間に落としたら、リストの外に出さず上の項目に入れる", async () => {
+    editor.setMarkdown("- one\n- two\n- three\n");
+    // 「two」の段落の先頭から 2 つ前が、項目の間
+    drop("two", ["file:///w/a.png"], undefined, -2);
+    resolveImageUpload(requests()[0].requestId, "a.png");
+    await flush();
+
+    expect(outline()?.slice(0, 4)).toEqual(["paragraph:one", "image-block:a.png", "paragraph:two", "paragraph:three"]);
+    expect(editor.withView((view) => view.state.doc.firstChild?.childCount)).toBe(3);
+  });
+
+  it("読み取り専用のときは何もしない", () => {
+    editor.setMarkdown("one\n");
+    editor.setReadonly(true);
+    drop("one", ["file:///w/a.png"]);
+    expect(requests()).toEqual([]);
   });
 
   it("失敗した画像は飛ばす", async () => {
@@ -129,7 +197,7 @@ describe("エクスプローラーからの画像のドロップ", () => {
 
   it("画像でないファイルには手を出さない", () => {
     editor.setMarkdown("one\n");
-    expect(drop("one", ["file:///w/notes.md"])).toBe(false);
+    drop("one", ["file:///w/notes.md"]);
     expect(requests()).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { dropIndicatorState } from "@milkdown/kit/plugin/cursor";
 import type { Node } from "@milkdown/kit/prose/model";
 import { Fragment, Slice } from "@milkdown/kit/prose/model";
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { NodeSelection, Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { dropPoint } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -38,18 +38,20 @@ interface Target {
 }
 
 /**
- * ドロップした位置から、画像を入れる場所を決める。入れられなければ undefined。
+ * ドロップした位置から、画像を入れる場所を決める。どこに落としても必ずどこかに入れる。
  *
  * @param pos マウスの位置。
  * @param linePos ドラッグ中に挿入位置の線が出ていた位置。単独行の画像は線の所に入れる。
  */
-function findImageTarget(doc: Node, pos: number, linePos: number): Target | undefined {
+function findImageTarget(doc: Node, pos: number, linePos: number): Target {
   const { nodes } = doc.type.schema;
   const $pos = doc.resolve(pos);
   for (let depth = $pos.depth; depth > 0; depth--) {
     // 表のセルには単独行の画像を置けず、表の外に出てしまうので、文中の画像として入れる。
+    // セルの中身は必ず段落 1 つ。余白に落としたとき（位置が段落の外）は、段落の端に寄せる。
     if (/^table_(cell|header)$/.test($pos.node(depth).type.name)) {
-      return $pos.parent.inlineContent ? { from: pos, to: pos, nodeName: "image" } : undefined;
+      const at = Math.min(Math.max(pos, $pos.start(depth) + 1), $pos.end(depth) - 1);
+      return { from: at, to: at, nodeName: "image" };
     }
   }
   const block = nodes["image-block"];
@@ -60,8 +62,23 @@ function findImageTarget(doc: Node, pos: number, linePos: number): Target | unde
       return { from: $pos.before(), to: $pos.after(), nodeName: "image-block" };
     }
   }
-  const point = dropPoint(doc, linePos, new Slice(Fragment.from(block.create()), 0, 0));
-  return point === null ? undefined : { from: point, to: point, nodeName: "image-block" };
+  const $line = doc.resolve(linePos);
+  // リストの項目の間の線では、リストの外に出さず、線の上の項目の中に入れる。
+  const line = $line.nodeBefore?.type.name === "list_item" ? linePos - 1 : linePos;
+  const point =
+    dropPoint(doc, line, new Slice(Fragment.from(block.create()), 0, 0)) ??
+    // フロントマターより前には何も置けないので、その直後に入れる。
+    doc.firstChild?.nodeSize ??
+    0;
+  return { from: point, to: point, nodeName: "image-block" };
+}
+
+/** 文書の末尾。最後が空行なら、その行と置き換わるように行の中の位置を返す。 */
+function endPosition(doc: Node): number {
+  const last = doc.lastChild;
+  return last?.type.name === "paragraph" && last.content.size === 0
+    ? doc.content.size - 1
+    : doc.content.size;
 }
 
 /**
@@ -98,25 +115,25 @@ export const imageDropPlugin = $prose(
           return next;
         },
       },
-      props: {
-        // handleDrop で受けると、Crepe の挿入位置の線のプラグインが先に処理し、
-        // パスの文字列を本文に入れてしまう。handleDOMEvents は必ずそれより先に呼ばれる。
-        handleDOMEvents: {
-          drop: (view, event) => {
-            const uris = imageUris(event.dataTransfer?.getData(URI_LIST_TYPE) ?? "");
-            const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-            if (!view.editable || uris.length === 0 || pos === undefined) {
-              return false;
-            }
-            event.preventDefault();
-            const linePos = ctx.get(dropIndicatorState.key)?.pos ?? pos;
-            const target = findImageTarget(view.state.doc, pos, linePos);
-            if (target) {
-              void insertImages(view, uris, target);
-            }
-            return true;
-          },
-        },
+      view: (view) => {
+        // ProseMirror の handleDrop や handleDOMEvents では受けない。表・コードブロック・
+        // mermaid などのノードビューの上と、本文より下の余白では呼ばれないため。
+        // キャプチャで先に受けて preventDefault すると、ProseMirror も CodeMirror も
+        // 自分では処理しない（何もしないとパスの文字列が本文に入る）。
+        const onDrop = (event: DragEvent) => {
+          const uris = imageUris(event.dataTransfer?.getData(URI_LIST_TYPE) ?? "");
+          if (!view.editable || uris.length === 0) {
+            return;
+          }
+          event.preventDefault();
+          const { doc } = view.state;
+          const pos =
+            view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? endPosition(doc);
+          const linePos = ctx.get(dropIndicatorState.key)?.pos ?? pos;
+          void insertImages(view, uris, findImageTarget(doc, pos, linePos));
+        };
+        document.addEventListener("drop", onDrop, true);
+        return { destroy: () => document.removeEventListener("drop", onDrop, true) };
       },
     }),
 );
@@ -140,8 +157,29 @@ async function insertImages(view: EditorView, uris: string[], target: Target): P
   if (current && images.length > 0) {
     // 置き換えるはずの空行に、待つ間に文字が入っていたら消さずに後ろへ入れる。
     const from = state.doc.textBetween(current.from, current.to) === "" ? current.from : current.to;
-    tr.replaceWith(from, current.to, images).scrollIntoView();
+    tr.replaceWith(from, current.to, images);
+    // 入れた画像（複数なら最後のもの）を選択する。カーソルが元の位置のままだと、
+    // フォーカスや次の入力で画面がそこへ飛び、落とした画像が見えなくなる。
+    const end = from + images.reduce((size, image) => size + image.nodeSize, 0);
+    tr.setSelection(NodeSelection.create(tr.doc, end - images[images.length - 1].nodeSize));
   }
   view.dispatch(tr);
   view.focus();
+  if (tr.selection instanceof NodeSelection && tr.docChanged) {
+    revealImage(view.nodeDOM(tr.selection.from));
+  }
+}
+
+/**
+ * 入れた画像が画面の外なら、見える所までスクロールする。縦に長い画像や図に落とすと、
+ * その前後（画面の外）に入り、入っていないように見えるため。
+ */
+function revealImage(dom: globalThis.Node | null): void {
+  if (!(dom instanceof HTMLElement)) {
+    return;
+  }
+  const reveal = () => dom.scrollIntoView({ block: "nearest" });
+  reveal();
+  // 読み込みが終わるまで高さが決まらない。
+  dom.querySelector("img")?.addEventListener("load", reveal, { once: true });
 }

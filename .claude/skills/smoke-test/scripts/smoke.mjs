@@ -174,7 +174,8 @@ async function caretAtEnd(locator) {
  * 伝えないので、CDP で直接送る。
  */
 async function dropIntoWebview(cdp, data, target) {
-  const to = await target.boundingBox();
+  // 要素の代わりに座標 { x, y } も渡せる
+  const to = target.boundingBox ? await target.boundingBox() : target;
   const [x, y] = [to.x + 10, to.y + 3];
   const drag = async (type, dx, dy) => {
     await cdp.send('Input.dispatchDragEvent', { type, x: dx, y: dy, data, modifiers: 8 });   // 8 = Shift
@@ -320,6 +321,76 @@ check('drop-explorer-image', 'エクスプローラーから既存の画像を�
   assert(saved === '# Drop\n\nfirst\n\n![](img/badge.svg)\n\nsecond\n', `保存内容:\n${saved}`);
   const after = fs.readdirSync(file('img')).sort();
   assert(after.join() === before.join(), `画像が複製された: ${after.join(', ')}`);
+});
+
+check('drop-explorer-image-places', '表のセル・コードブロック・図の上や下の余白に落としても画像が入る', async () => {
+  const src = ['---', 'title: places', '---', '', '# Places', '', '| a | b |', '| - | - |', '| 1 | 2 |', '', '```js', 'const a = 1;', '```', '', '```mermaid', 'flowchart LR', '  A --> B', '```', '', 'last', ''].join('\n');
+  const row = page.locator('.explorer-folders-view .monaco-list-row', { hasText: 'badge.svg' });
+  const places = {
+    '表のセル': (f) => f.locator('td p').first(),
+    'セルの余白': (f) => f.locator('td').first(),
+    'フロントマター': (f) => f.locator('.frontmatter'),
+    'コードブロック': (f) => f.locator('.milkdown-code-block:not(.is-code-preview-block) .cm-content'),
+    'mermaid の図': (f) => f.locator('.preview svg').first(),
+    // 本文（.ProseMirror）より下の、何も無い所
+    '下の余白': async (f) => {
+      const body = await f.locator('.ProseMirror').boundingBox();
+      const bottom = await f.evaluate(() => window.innerHeight - document.querySelector('.ProseMirror').getBoundingClientRect().top);
+      return { x: body.x + body.width / 2, y: body.y + bottom - 12 };
+    },
+  };
+  for (const [label, locate] of Object.entries(places)) {
+    // 下の余白だけは、本文が画面より短くないと「本文の外」が無い
+    fs.writeFileSync(file('places.md'), label === '下の余白' ? '# Places\n\nlast\n' : src);
+    const f = await openDoc('places.md');
+    if (label !== '下の余白') await until('図が描画される', () => f.locator('.preview svg').count(), 15000);
+    if (!(await row.count())) await page.locator('.explorer-folders-view .monaco-list-row', { hasText: /^img$/ }).click();
+    await until('エクスプローラーに画像が出る', () => row.count(), 5000);
+    await dropFromExplorer('badge.svg', await locate(f));
+    await until(`${label}: 画像が入る`, () => f.locator('.ProseMirror img[src="img/badge.svg"]').count(), 5000);
+    await wait(500);
+    await save();
+    const saved = read('places.md');
+    assert(saved.split('badge.svg').length === 2 && saved.includes('![](img/badge.svg)'), `${label}: 保存内容:\n${saved}`);
+    if (label.includes('セル')) assert(/^\|.*!\[\]\(img\/badge\.svg\).*\|$/m.test(saved), `セルの外に入った:\n${saved}`);
+  }
+});
+
+check('drop-explorer-image-scrolled', '長い文書の途中に落としても、入った画像が見えている', async () => {
+  fs.writeFileSync(file('long.md'), `# Long\n\n${Array.from({ length: 80 }, (_, i) => `line ${i + 1}.`).join('\n\n')}\n`);
+  const f = await openDoc('long.md');
+  // カーソルは先頭に置いたまま、途中までスクロールして落とす
+  await f.locator('.ProseMirror h1').click();
+  const target = f.locator('.ProseMirror p', { hasText: 'line 50.' });
+  await target.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await wait(500);
+  await dropFromExplorer('badge.svg', target);
+  const img = f.locator('.ProseMirror .milkdown-image-block img');
+  await until('画像が入る', () => img.count(), 5000);
+  await wait(800);
+  const visible = await img.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+  assert(visible, '入った画像が画面の外にある');
+  await save();
+});
+
+check('drop-explorer-image-tall', '縦に長い画像の上に落としても、入った画像が見えている', async () => {
+  fs.writeFileSync(file('tall.md'), '# Tall\n\n![](./img/tall.svg)\n\nlast\n');
+  const f = await openDoc('tall.md');
+  const tall = f.locator('.ProseMirror img[src="./img/tall.svg"]');
+  await until('長い画像が読み込まれる', () => tall.evaluate((e) => e.naturalWidth > 0 && e.getBoundingClientRect().height > window.innerHeight), 5000);
+  // 画像の前後がどちらも画面に入らない所までスクロールして、画面の真ん中に落とす
+  await tall.evaluate((e) => window.scrollTo(0, scrollY + e.getBoundingClientRect().top + (e.getBoundingClientRect().height - window.innerHeight) / 2));
+  await wait(500);
+  const box = await tall.boundingBox();
+  const view = await f.evaluate(() => ({ h: window.innerHeight, top: document.querySelector('.ProseMirror').getBoundingClientRect().top }));
+  const body = await f.locator('.ProseMirror').boundingBox();
+  await dropFromExplorer('badge.svg', { x: box.x + box.width / 2, y: body.y - view.top + view.h / 2 });
+  const img = f.locator('.ProseMirror img[src="img/badge.svg"]');
+  await until('画像が入る', () => img.count(), 5000);
+  await wait(500);
+  const visible = await img.evaluate((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; });
+  assert(visible, '入った画像が画面の外にある');
+  await save();
 });
 
 check('drop-file', 'OS のファイルマネージャーから画像をドロップして挿入できる', async () => {
