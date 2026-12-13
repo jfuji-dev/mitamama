@@ -20,6 +20,7 @@
   "Show / hide source editor": "ソースの編集を表示 / 隠す",
   "Preview": "プレビュー",
   "Failed to read the image.": "画像の読み込みに失敗しました",
+  "Cannot load image: {0}": "画像を読み込めません: {0}",
   "Copy as image": "画像としてコピー",
   "Open diagram in new tab": "図を別タブで開く",
   "Preview settings": "プレビュー設定",

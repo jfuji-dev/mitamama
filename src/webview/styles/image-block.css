@@ -54,3 +54,34 @@
   right: auto;
   left: calc(100% + 8px);
 }
+
+/*
+ * 読み込めなかった画像（features/imageError.ts が枠に data-image-error を付ける）。
+ * 何も表示されないと気づけないので、画像の代わりに文言とパスを出す（#37）。
+ * ::before は Crepe が選択中の表示に使っているので ::after に描く。
+ *
+ * :has(> img) は、文中の画像でパスが空になり、Crepe が入力欄に切り替えたときに
+ * 前の文言を残さないため。
+ */
+#app .milkdown [data-image-error]:has(> img)::after {
+  content: attr(data-image-error);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.5em 0.75em;
+  border: 1px dashed var(--crepe-color-error);
+  border-radius: 4px;
+  color: var(--crepe-color-error);
+  font-family: var(--crepe-font-default);
+  font-size: 0.875em;
+  line-height: 1.5;
+  /* 長いパスは折り返す */
+  overflow-wrap: anywhere;
+}
+
+#app .milkdown .milkdown-image-inline[data-image-error]:has(> img)::after {
+  padding: 0 0.4em;
+}
+
+#app .milkdown [data-image-error] > img {
+  display: none;
+}

@@ -57,6 +57,18 @@ describe("cloneForExport", () => {
     expect(clone.querySelector("p")?.textContent).toBe("本文");
   });
 
+  it("読み込めない画像の表示は書き出しに載せず、画像はそのまま残す", async () => {
+    const root = render(
+      `<span class="milkdown-image-inline" data-image-error="Cannot load image: ./a.png"><img src="./a.png"></span>`,
+    );
+
+    const clone = await cloneForExport(root, { codeBlocks: new Map() });
+
+    expect(clone.querySelector("[data-image-error]")).toBeNull();
+    expect(clone.querySelector("img")?.getAttribute("src")).toBe("./a.png");
+    expect(root.querySelector("[data-image-error]")).not.toBeNull();
+  });
+
   it("画面内の常時プレビューのブロック（mermaid）は、隠れているソースを除き描画結果だけを残す", async () => {
     const root = render(codeBlock(["graph TD"], { preview: "<svg id='m'></svg>", sourceHidden: true }));
     const renderPreview = vi.fn();
