@@ -221,6 +221,30 @@ check('render-basics', 'demo.md の各記法が描画される', async () => {
   assert((await leftoverMermaidTemp(f)) === 0, 'mermaid の一時要素が body に残っている');
 });
 
+check('missing-image', '読み込めない画像の位置にパスが表示される', async () => {
+  const src = '# Images\n\n![無い画像](./img/no-such-block.png)\n\n文中の ![無い](./img/no-such-inline.png) 画像\n\n![ある画像](./img/badge.svg)\n';
+  fs.writeFileSync(file('images.md'), src);
+  const f = await openDoc('images.md');
+  // 実際に見えている文言と大きさで確かめる（属性だけ付いて CSS が効いていない状態を見逃さない）
+  const notices = () => f.evaluate(() => [...document.querySelectorAll('.ProseMirror img')].map((img) => {
+    const frame = img.parentElement;
+    const after = getComputedStyle(frame, '::after');
+    const rect = frame.getBoundingClientRect();
+    return { text: after.content, visible: rect.width > 50 && rect.height > 10, imgHidden: getComputedStyle(img).display === 'none' };
+  }));
+  await until('読み込めない 2 つの画像に表示が出る', async () => {
+    const [block, inline] = await notices();
+    return block.text.includes('./img/no-such-block.png') && block.visible && block.imgHidden
+      && inline.text.includes('./img/no-such-inline.png') && inline.visible && inline.imgHidden;
+  });
+  await page.screenshot({ path: path.join(out, 'missing-image.png') });
+  const ok = (await notices())[2];
+  assert(ok.text === 'none' && !ok.imgHidden, `読み込める画像にも表示が出た: ${JSON.stringify(ok)}`);
+  await wait(1000);   // markdownUpdated のデバウンスを待つ
+  assert(!(await activeTabDirty()), '表示を出しただけでタブが未保存（●）になった');
+  assert(read('images.md') === src, 'ファイルの中身が変わった');
+});
+
 check('no-dirty-on-open', '開いただけでは未保存（dirty）にならない', async () => {
   const before = read('demo.md');
   await openDoc('demo.md');

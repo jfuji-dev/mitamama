@@ -51,6 +51,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 |---|---|
 | `open-wysiwyg` | `.md` が Mitamama の WYSIWYG エディタで開く |
 | `render-basics` | `sample/demo.md` の見出し・リスト・表・引用・水平線・リンク・太字・フロントマター・数式・コードブロックが描画され、画像が読み込まれ、mermaid が全部 SVG になる（エラー表示なし） |
+| `missing-image` | 読み込めない画像（単独行・文中）の位置に文言とパスが見え、それだけでは未保存にならない（Issue #37 の回帰確認）。結果フォルダに `missing-image.png` を残す |
 | `no-dirty-on-open` | 開いただけでタブが未保存（●）にならず、ファイルも書き換わらない |
 | `edit-and-save` | 入力と `Shift+Enter`（段落内改行 → 行末の `\`）が保存され、フロントマター・リスト・表が崩れない |
 | `toolbar-bold` | 文字を選んで出るツールバーの太字ボタンが `**…**` として保存される |

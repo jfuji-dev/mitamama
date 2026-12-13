@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: images that cannot be loaded (for example, because the path is wrong) now show a message with the path instead of nothing ([#37](https://github.com/jfuji-dev/mitamama/issues/37))
+
 ## 0.3.0
 
 - New: choose the colors of mermaid diagrams (same as editor, light or dark) from the menu or the `mitamama.mermaidColorMode` setting ([#29](https://github.com/jfuji-dev/mitamama/issues/29))

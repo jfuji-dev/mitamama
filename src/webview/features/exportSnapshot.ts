@@ -8,6 +8,7 @@ import { applyColorModeToBody, applyPaletteToStyle, exportPalette } from "../exp
 import { sanitizeSvg } from "../sanitizeSvg";
 import { exportCodeHighlightCss, renderCodeBlockForExport } from "./exportCodeBlock";
 import { markForPrintInDetachedClone } from "./exportPrintZoom";
+import { IMAGE_ERROR_ATTRIBUTE } from "./imageError";
 import { isMermaidLanguage, renderMermaidForExport } from "./mermaid";
 
 /**
@@ -171,6 +172,10 @@ export async function cloneForExport(
   for (const element of clone.querySelectorAll(".page-break-marker")) {
     element.classList.remove("page-break-marker", "ProseMirror-selectednode");
     element.removeAttribute("data-label");
+  }
+  // 読み込めない画像の表示は編集中に気づくためのもの。書き出しには載せない。
+  for (const element of clone.querySelectorAll(`[${IMAGE_ERROR_ATTRIBUTE}]`)) {
+    element.removeAttribute(IMAGE_ERROR_ATTRIBUTE);
   }
   // 空段落のプレースホルダ（"/" でコマンド、等）は ::before に出るのでクラスごと外す。
   for (const element of clone.querySelectorAll(".crepe-placeholder")) {

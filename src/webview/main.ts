@@ -15,6 +15,7 @@ import { enableCodeCopyFeedback } from "./features/copyFeedback";
 import { createOverviewRuler, navigateDiff } from "./features/diffView";
 import { createExportSnapshot } from "./features/exportSnapshot";
 import { enableFootnoteNavigation } from "./features/footnote";
+import { enableImageErrorNotice } from "./features/imageError";
 import { rejectImageUpload, resolveImageUpload } from "./features/imageUpload";
 import { enableLinkInputShortcuts } from "./features/inputShortcuts";
 import { enableLinkOpening } from "./features/links";
@@ -101,6 +102,9 @@ const editor = await createMarkdownEditor({
 });
 
 enableFootnoteNavigation(root);
+
+// 読み込めない画像の位置に、その旨とパスを表示する。
+enableImageErrorNotice(root);
 
 // コードブロックの Copy ボタンに、コピーできたことを表示する。
 enableCodeCopyFeedback(root);
