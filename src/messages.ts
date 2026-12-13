@@ -18,6 +18,8 @@ export type FromWebview =
   | { type: "setMermaidLayout"; layout: string }
   | { type: "setMermaidColorMode"; mode: string }
   | { type: "saveImage"; requestId: string; fileName: string; dataUrl: string }
+  /** エクスプローラーからドロップした画像。saveImage と同じく imageSaved / imageSaveError で応答する。 */
+  | { type: "linkImage"; requestId: string; uri: string }
   | { type: "configureImageFolder" }
   | { type: "openMermaidInEditor"; source: string }
   | { type: "openLink"; href: string }

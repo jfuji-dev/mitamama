@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { saveUploadedImage } from "../src/imageStore";
+import { linkExistingImage, saveUploadedImage } from "../src/imageStore";
 import { __fileUri, __reset, __setConfig } from "./mocks/vscode";
 
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -88,5 +88,41 @@ describe("saveUploadedImage", () => {
         "img/image-1700000000000-1.png",
       );
     });
+  });
+});
+
+describe("linkExistingImage", () => {
+  /** tmpDir をワークスペースとし、docs/ に .md がある想定。 */
+  const link = async (...segments: string[]) => {
+    const file = path.join(tmpDir, ...segments);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, PNG_BYTES);
+    return linkExistingImage(__fileUri(path.join(tmpDir, "docs")), docDir, __fileUri(file));
+  };
+
+  it.each([
+    ["同じフォルダ", ["docs", "a.png"], "a.png"],
+    ["下のフォルダ", ["docs", "img", "a.png"], "img/a.png"],
+    ["別のフォルダ", ["assets", "a.png"], "../assets/a.png"],
+    ["URL で意味を持つ文字と空白", ["docs", "a b#1%.png"], "a%20b%231%25.png"],
+    ["日本語", ["docs", "写真.png"], "写真.png"],
+  ])("ワークスペース内の画像はコピーせず相対パスを返す（%s）", async (_label, segments, expected) => {
+    expect(await link(...segments)).toBe(expected);
+    if (segments[1] !== "img") {
+      await expect(fs.stat(path.join(tmpDir, "docs", "img"))).rejects.toThrow();
+    }
+  });
+
+  it("ワークスペースの外の画像は保存先フォルダにコピーする", async () => {
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "mitamama-outside-"));
+    try {
+      const file = path.join(outside, "my photo.png");
+      await fs.writeFile(file, PNG_BYTES);
+
+      expect(await linkExistingImage(docDir, docDir, __fileUri(file))).toBe("img/my-photo.png");
+      expect(await fs.readFile(path.join(tmpDir, "img", "my-photo.png"))).toEqual(PNG_BYTES);
+    } finally {
+      await fs.rm(outside, { recursive: true, force: true });
+    }
   });
 });

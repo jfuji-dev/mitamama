@@ -19,8 +19,8 @@ import {
 import { getLfText } from "./documentText";
 import { chooseExportTarget, readExtensionStyleSheet, renderExportHtml } from "./htmlExport";
 import { findBrowser, pdfPageCss, printableWidthPx, printHtmlToPdf } from "./pdfExport";
-import { saveUploadedImage } from "./imageStore";
-import type { ExportFormat, ExportSnapshot, FromWebview, FromWebviewOf, ToWebview } from "./messages";
+import { linkExistingImage, saveUploadedImage } from "./imageStore";
+import type { ExportFormat, ExportSnapshot, FromWebview, ToWebview } from "./messages";
 import type { MermaidPreviewManager } from "./mermaidPreviewPanel";
 import { openLink } from "./openLink";
 import {
@@ -95,6 +95,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
   ): void {
     const initialUri = getDocument().uri;
     const docDir = vscode.Uri.joinPath(initialUri, "..");
+    const imageRoot = vscode.workspace.getWorkspaceFolder(initialUri)?.uri ?? docDir;
 
     panel.webview.options = {
       enableScripts: true,
@@ -102,7 +103,7 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
         this.context.extensionUri,
         // 相対パス画像を読めるようにする。ワークスペース外のファイルでも
         // 少なくとも同じディレクトリの画像は表示できる。
-        vscode.workspace.getWorkspaceFolder(initialUri)?.uri ?? docDir,
+        imageRoot,
       ],
     };
     panel.webview.html = buildWebviewHtml({
@@ -249,7 +250,15 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
           return;
 
         case "saveImage":
-          await this.saveImage(panel, docDir, message);
+          await this.replyImagePath(panel, message.requestId, () =>
+            saveUploadedImage(docDir, message.fileName, message.dataUrl),
+          );
+          return;
+
+        case "linkImage":
+          await this.replyImagePath(panel, message.requestId, () =>
+            linkExistingImage(docDir, imageRoot, vscode.Uri.parse(message.uri)),
+          );
           return;
 
         case "configureImageFolder":
@@ -389,28 +398,28 @@ export class WysiwygEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   /**
-   * 画像を保存し、結果を requestId 付きで Webview へ返す。
+   * 画像を用意（保存、または既存ファイルの参照）し、本文に書くパスを requestId 付きで Webview へ返す。
    *
    * Webview からの postMessage は一方向で戻り値を返せないため、
    * requestId で Promise（Webview 側の onUpload）と応答を対応させる。
    */
-  private async saveImage(
+  private async replyImagePath(
     panel: vscode.WebviewPanel,
-    docDir: vscode.Uri,
-    message: FromWebviewOf<"saveImage">,
+    requestId: string,
+    prepareImage: () => Promise<string>,
   ): Promise<void> {
     try {
-      const relativePath = await saveUploadedImage(docDir, message.fileName, message.dataUrl);
+      const relativePath = await prepareImage();
       this.postMessage(panel, {
         type: "imageSaved",
-        requestId: message.requestId,
+        requestId,
         path: relativePath,
       });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       this.postMessage(panel, {
         type: "imageSaveError",
-        requestId: message.requestId,
+        requestId,
         message: errorMessage,
       });
       void vscode.window.showErrorMessage(vscode.l10n.t("Failed to save the image: {0}", errorMessage));

@@ -25,6 +25,7 @@ import {
 } from "./features/frontmatter";
 import { addHeadingToolbarItems, headingLevelInputRule } from "./features/headingLevel";
 import { imageBlockSchemaWithAlt } from "./features/imageBlock";
+import { imageDropPlugin } from "./features/imageDrop";
 import { uploadImageFile } from "./features/imageUpload";
 import { configureLinkRemoval, emptyLinkRemovalPlugin, stableLinkTooltipPlugin } from "./features/linkRemoval";
 import { htmlBreakSchema, lineBreakKeymap, remarkHtmlBreakPlugin } from "./features/lineBreak";
@@ -152,6 +153,8 @@ export async function createMarkdownEditor(options: {
   // 上書きになる（preset-commonmark の codeBlockSchema を feature/latex/index.js の
   // blockLatexSchema が上書きしているのと同じ仕組み）。
   crepe.editor.use(imageBlockSchemaWithAlt);
+  // VSCode のエクスプローラーからの画像のドロップ（features/imageDrop.ts）。
+  crepe.editor.use(imageDropPlugin);
   // フロントマター（`---` / `+++` で囲まれた文書先頭のメタデータ）。remark 側の
   // 拡張とノード定義、そして doc の内容式の絞り込みをまとめて入れる。
   crepe.editor.use(remarkFrontmatterPlugin);

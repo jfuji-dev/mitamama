@@ -20,15 +20,59 @@ export async function saveUploadedImage(
   dataUrl: string,
 ): Promise<string> {
   const { mimeType, buffer } = decodeDataUrl(dataUrl);
+  return writeImage(docDir, sanitizeFileName(fileName, mimeType), buffer);
+}
 
+/**
+ * すでにあるファイルを本文から参照するためのパスを返す。
+ *
+ * Webview が読めるのは `imageRoot`（ワークスペースフォルダ。無ければ docDir）の中だけ
+ * なので、その中の画像はコピーせずそのまま参照し、外の画像だけを保存先フォルダにコピーする。
+ */
+export async function linkExistingImage(
+  docDir: vscode.Uri,
+  imageRoot: vscode.Uri,
+  imageUri: vscode.Uri,
+): Promise<string> {
+  if (isInside(imageRoot, imageUri)) {
+    return toMarkdownPath(docDir, imageUri);
+  }
+  const buffer = await vscode.workspace.fs.readFile(imageUri);
+  return writeImage(docDir, sanitizeFileName(path.posix.basename(imageUri.path), ""), buffer);
+}
+
+function isInside(root: vscode.Uri, uri: vscode.Uri): boolean {
+  if (root.scheme !== uri.scheme || root.authority !== uri.authority) {
+    return false;
+  }
+  const relative = path.relative(root.fsPath, uri.fsPath);
+  // Windows で別ドライブのときは絶対パスが返る。
+  return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+/** 画像を保存先フォルダに書き込み、本文に書くパスを返す。 */
+async function writeImage(docDir: vscode.Uri, fileName: string, buffer: Uint8Array): Promise<string> {
   const folderUri = vscode.Uri.joinPath(docDir, getImageFolder(docDir));
   await vscode.workspace.fs.createDirectory(folderUri);
 
-  const uniqueName = await resolveUniqueFileName(folderUri, sanitizeFileName(fileName, mimeType));
+  const uniqueName = await resolveUniqueFileName(folderUri, fileName);
   const fileUri = vscode.Uri.joinPath(folderUri, uniqueName);
   await vscode.workspace.fs.writeFile(fileUri, buffer);
 
-  return path.relative(docDir.fsPath, fileUri.fsPath).split(path.sep).join("/");
+  return toMarkdownPath(docDir, fileUri);
+}
+
+/**
+ * docDir からの相対パス。画像の src は URL として解決されるので、ファイル名にあると
+ * 別の意味になる文字（`#` 以降は無視される等）と空白だけをエンコードする。
+ * 日本語などは読みやすさのためそのまま残す。
+ */
+function toMarkdownPath(docDir: vscode.Uri, uri: vscode.Uri): string {
+  return path
+    .relative(docDir.fsPath, uri.fsPath)
+    .split(path.sep)
+    .join("/")
+    .replace(/[%#?\s]/g, encodeURIComponent);
 }
 
 /** MIME タイプから拡張子を得るための最小限のマッピング。該当なしは "png" 扱い。 */

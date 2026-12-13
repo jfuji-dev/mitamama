@@ -169,7 +169,7 @@ export async function readLocalImage(docDir: vscode.Uri, src: string): Promise<s
   }
   let relative: string;
   try {
-    relative = decodeURI(src.replace(/[?#].*$/, ""));
+    relative = decodeURIComponent(src.replace(/[?#].*$/, ""));
   } catch {
     return undefined;
   }
