@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - New: insert an existing image by dragging it from the VS Code Explorer and dropping it while holding `Shift`. Images in the workspace are linked with a relative path, not copied ([#36](https://github.com/jfuji-dev/mitamama/issues/36))
 - Fix: images that cannot be loaded (for example, because the path is wrong) now show a message with the path instead of nothing ([#37](https://github.com/jfuji-dev/mitamama/issues/37))
