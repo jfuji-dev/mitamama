@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
 import { chooseExportTarget, renderExportHtml } from "../src/htmlExport";
-import { saveUploadedImage } from "../src/imageStore";
+import { linkExistingImage, saveUploadedImage } from "../src/imageStore";
 import { findBrowser, pdfPageCss, printableWidthPx, printHtmlToPdf } from "../src/pdfExport";
 import type { FromWebview, ToWebview } from "../src/messages";
 import { WysiwygEditorProvider } from "../src/wysiwygEditorProvider";
@@ -20,7 +20,7 @@ import {
   type WorkspaceEdit,
 } from "./mocks/vscode";
 
-vi.mock("../src/imageStore", () => ({ saveUploadedImage: vi.fn() }));
+vi.mock("../src/imageStore", () => ({ linkExistingImage: vi.fn(), saveUploadedImage: vi.fn() }));
 vi.mock("../src/htmlExport", () => ({
   chooseExportTarget: vi.fn(),
   renderExportHtml: vi.fn(),
@@ -449,6 +449,18 @@ describe("画像の保存", () => {
 
     expect(posted).toEqual([{ type: "imageSaveError", requestId: "req-1", message: "disk full" }]);
     expect(window.showErrorMessage).toHaveBeenCalledWith("Failed to save the image: disk full");
+  });
+
+  it("既存の画像（linkImage）は、そのパスを同じ形で返す", async () => {
+    vi.mocked(linkExistingImage).mockResolvedValue("../assets/a.png");
+    const { send, posted } = setup();
+
+    await send({ type: "linkImage", requestId: "req-2", uri: "file:/workspace/assets/a.png" });
+
+    const [docDir, , imageUri] = vi.mocked(linkExistingImage).mock.calls[0];
+    expect(docDir.path).toBe("/workspace/docs");
+    expect(imageUri.path).toBe("/workspace/assets/a.png");
+    expect(posted).toEqual([{ type: "imageSaved", requestId: "req-2", path: "../assets/a.png" }]);
   });
 });
 

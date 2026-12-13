@@ -86,6 +86,12 @@ describe("inlineLocalImages / readLocalImage", () => {
     expect(html).toContain("data:image/png;base64,");
   });
 
+  it("ファイル名の # や % がエンコードされていても見つける", async () => {
+    await fs.writeFile(path.join(tmpDir, "a#1%.png"), PNG_BYTES);
+    const html = await inlineLocalImages('<img src="a%231%25.png">', read);
+    expect(html).toContain("data:image/png;base64,");
+  });
+
   it("リモート・data URL・見つからない画像・画像でないファイルはそのまま残す", async () => {
     await fs.writeFile(path.join(tmpDir, "notes.txt"), "secret");
     const input = [

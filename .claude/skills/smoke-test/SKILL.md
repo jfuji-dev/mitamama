@@ -52,6 +52,8 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `open-wysiwyg` | `.md` が Mitamama の WYSIWYG エディタで開く |
 | `render-basics` | `sample/demo.md` の見出し・リスト・表・引用・水平線・リンク・太字・フロントマター・数式・コードブロックが描画され、画像が読み込まれ、mermaid が全部 SVG になる（エラー表示なし） |
 | `missing-image` | 読み込めない画像（単独行・文中）の位置に文言とパスが見え、それだけでは未保存にならない（Issue #37 の回帰確認）。結果フォルダに `missing-image.png` を残す |
+| `drop-explorer-image` | エクスプローラーの画像を `Shift` を押しながらドロップすると、複製されずに相対パスの画像として入り、保存される（Issue #36）。結果フォルダに `drop-explorer-image.png` を残す |
+| `drop-file` | OS のファイルマネージャーからのドロップ（CDP で再現）で、画像が `img/` にコピーされて入る |
 | `no-dirty-on-open` | 開いただけでタブが未保存（●）にならず、ファイルも書き換わらない |
 | `edit-and-save` | 入力と `Shift+Enter`（段落内改行 → 行末の `\`）が保存され、フロントマター・リスト・表が崩れない |
 | `toolbar-bold` | 文字を選んで出るツールバーの太字ボタンが `**…**` として保存される |
@@ -65,7 +67,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `block-handle-narrow` | ウィンドウ幅を何段階か変えても、ブロックハンドルの「＋」が Webview の左端からはみ出さず、クリックできる（Issue #14 の回帰確認） |
 | `no-webview-errors` | ここまでの操作で Webview のコンソールにエラーが出ていない（最後に流す） |
 
-対象外: 差分表示（ソース管理の Git が要る）、画像の貼り付け・ドロップ、画像としてコピー（クリップボード）、
+対象外: 差分表示（ソース管理の Git が要る）、画像の貼り付け、画像としてコピー（クリップボード）、
 リンクのクリック、設定メニュー（プレビュースタイル等の切り替え）。これらに関わる変更をしたときは、
 チェックを足すか、ユーザーに手で確かめてもらう。
 

@@ -41,6 +41,18 @@ export function uploadImageFile(file: File): Promise<string> {
   });
 }
 
+/**
+ * すでにあるファイルの URI から、本文に書くパスを得る（features/imageDrop.ts）。
+ * 応答は画像の保存と同じ imageSaved / imageSaveError で返る。
+ */
+export function linkImageFile(uri: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const requestId = crypto.randomUUID();
+    pendingUploads.set(requestId, { resolve, reject });
+    postToHost({ type: "linkImage", requestId, uri });
+  });
+}
+
 /** ホストから保存完了（imageSaved）が返ってきたときに、待っている Promise を解決する。 */
 export function resolveImageUpload(requestId: string, savedPath: string): void {
   takePending(requestId)?.resolve(savedPath);
