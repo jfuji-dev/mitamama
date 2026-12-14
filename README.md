@@ -48,6 +48,7 @@ Add `"*.markdown"` the same way to cover `.markdown` files too.
 - **Heading level**: type `#` to `######` and a space at the start of a line, or select text and use the H1–H6 buttons in the toolbar (click the active one to turn it back into a paragraph). `Cmd+Option+1`–`6` (`Ctrl+Alt+1`–`6` on Windows / Linux) also work, and `0` makes it a paragraph.
 - **Line break inside a paragraph**: `Shift+Enter` or `Alt+Enter` (`Option+Enter` on macOS). It is saved as a trailing `\`, or as `<br>` in table cells and headings.
 - **Page breaks** (PDF export and printing): insert one from the slash menu (`/`) → **Advanced → Page break**. It is saved as `<div style="break-before: page;"></div>`. An empty `div` with `page-break-after: always` also works. Put it on its own line with blank lines around it; inside lists, quotes and tables it stays as text.
+- **Find**: `Cmd+F` (`Ctrl+F` on Windows / Linux) to find text in the document. To replace text, open the file in the standard text editor.
 - **Links**: `Cmd+Click` (`Ctrl+Click` on Windows / Linux) to open. Other Markdown files open in Mitamama.
 - **Dollar signs**: `$...$` and `$$...$$` are treated as math. To write amounts like `$100`, escape them as `\$100`.
 - **Remove math**: click an inline formula and press the crossed-out Σ button to turn it back into text.
