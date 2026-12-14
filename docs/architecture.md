@@ -34,7 +34,7 @@ VSCode TextDocument  ←→  拡張本体 (CustomTextEditorProvider)  ←→  We
   同期的なフラグでは「自分が流し込んだ結果の発火」を判別できないので内容で突き合わせる。
 
 この baseline 方式には「ファイルを開いただけでは記法の正規化が走らない（dirty にならない）」
-という効果もある。元ファイルが `- item` なら baseline も serializer 出力の `* item` になり、
+という効果もある。元ファイルの水平線が `---` なら baseline も serializer 出力の `***` になり、
 一致するので何も起きない。
 
 ## 差分表示の仕組み
