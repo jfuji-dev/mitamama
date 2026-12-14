@@ -206,8 +206,8 @@ export async function createMarkdownEditor(options: {
    * 同期的なフラグでは「遠隔反映による発火」を判別できない。
    * 代わりに内容そのものを突き合わせる。
    *
-   * これは記法の正規化にも効く: 元ファイルが "- item" なら baseline も
-   * serializer が出す "* item" になり、開いただけでは編集扱いにならない
+   * これは記法の正規化にも効く: 元ファイルの水平線が "---" なら baseline も
+   * serializer が出す "***" になり、開いただけでは編集扱いにならない
    * （= ファイルが dirty にならない）。
    */
   let baseline: string | undefined;
