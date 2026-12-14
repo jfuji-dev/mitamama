@@ -61,6 +61,7 @@ node .claude/skills/smoke-test/scripts/smoke.mjs
 | `edit-and-save` | 入力と `Shift+Enter`（段落内改行 → 行末の `\`）が保存され、フロントマター・リスト・表が崩れない |
 | `toolbar-bold` | 文字を選んで出るツールバーの太字ボタンが `**…**` として保存される |
 | `external-change` | ディスク上でファイルを書き換えると、エディタに反映される |
+| `find-in-document` | `Cmd/Ctrl+F` で検索欄が開き、画面の外の一致箇所までスクロールする。閉じると本文に戻り、文書は未保存にならない |
 | `mermaid-typing` | 新しい mermaid ブロックに 1 文字ずつ書き進められる（書きかけの構文エラーでソースが隠れない・エラー要素が body に溜まらない。Issue #8 の回帰確認） |
 | `latex-typing` | 新しい数式ブロック（`$$`）に 1 文字ずつ書き進められる |
 | `mermaid-open-in-tab` | mermaid の「新しいタブで開く」ボタンで、別タブに図が出る |
