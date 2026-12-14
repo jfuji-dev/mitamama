@@ -13,6 +13,10 @@ vi.stubGlobal(
   },
 );
 
+// jsdom には Range の座標計算が無い。ツールバーの表示位置の計算で使われる。
+Range.prototype.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 const { createMarkdownEditor } = await import("../../src/webview/editor");
 
 type Editor = Awaited<ReturnType<typeof createMarkdownEditor>>;
@@ -108,9 +112,11 @@ describe("見出しのレベル", () => {
     expect(firstBlock()).toMatchObject({ type: "paragraph", text: "####### Title" });
   });
 
-  it("ツールバーのボタンで文字を残したまま変わり、同じレベルをもう一度押すと段落に戻る", () => {
+  it("ツールバーのボタンで文字を残したまま変わり、同じレベルをもう一度押すと段落に戻る", async () => {
     editor.setMarkdown("## Title\n");
+    editor.withView((view) => vi.spyOn(view, "hasFocus").mockReturnValue(true));
     editor.withView((view) => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 4))));
+    await vi.waitFor(() => expect(document.querySelector('[data-toolbar-item="heading-4"]')).not.toBeNull());
     const press = (level: number) =>
       document
         .querySelector(`[data-toolbar-item="heading-${level}"]`)!
