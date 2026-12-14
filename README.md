@@ -29,7 +29,7 @@ Open a `.md` file and switch to Mitamama in any of these ways:
 - Right-click the file in the Explorer
 - Right-click the editor tab → **Reopen Editor With...** → _Mitamama_
 
-**Note:** The first time you edit a file, the syntax of the whole file is normalized (for example, `-` bullets become `*`). Your content is never lost, only how it is written. Just opening a file does not change it.
+**Note:** The first time you edit a file, the syntax of the whole file is normalized (for example, `---` rules become `***`). Your content is never lost, only how it is written. Just opening a file does not change it.
 
 ### Make it the default editor
 

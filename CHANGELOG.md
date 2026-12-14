@@ -4,6 +4,8 @@
 
 - New: press `Cmd/Ctrl+F` to find text in the document ([#40](https://github.com/jfuji-dev/mitamama/issues/40))
 - New: insert an existing image by dragging it from the VS Code Explorer and dropping it while holding `Shift`. Images in the workspace are linked with a relative path, not copied ([#36](https://github.com/jfuji-dev/mitamama/issues/36))
+- Change: list markers (`-`, `*`, `+`, `1)`) are now kept as written when you edit a file, instead of being changed to `*` and `1.`
+- Change: nested numbered lists are now shown as `1.` → `a.` → `i.` by level. They are still saved as digits in the file
 - Fix: images that cannot be loaded (for example, because the path is wrong) now show a message with the path instead of nothing ([#37](https://github.com/jfuji-dev/mitamama/issues/37))
 - Fix: images whose file name contains `#` or `%` are now shown after you insert them, and are included in HTML / PDF exports
 
