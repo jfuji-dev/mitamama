@@ -36,8 +36,12 @@ export function activate(context: vscode.ExtensionContext): void {
       WysiwygEditorProvider.viewType,
       provider,
       {
-        // タブを隠したときに Milkdown の undo 履歴とスクロール位置を失わないため
-        webviewOptions: { retainContextWhenHidden: true },
+        webviewOptions: {
+          // タブを隠したときに Milkdown の undo 履歴とスクロール位置を失わないため
+          retainContextWhenHidden: true,
+          // Cmd/Ctrl+F で VSCode の検索欄を開けるようにする
+          enableFindWidget: true,
+        },
         supportsMultipleEditorsPerDocument: false,
       },
     ),

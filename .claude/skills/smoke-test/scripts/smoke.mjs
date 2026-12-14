@@ -459,6 +459,31 @@ check('external-change', 'ディスク上の変更がエディタに反映され
     f.locator('.ProseMirror p', { hasText: 'External change line.' }).count(), 10000);
 });
 
+check('find-in-document', 'Cmd/Ctrl+F の検索欄で文書の中を検索できる', async () => {
+  const filler = Array.from({ length: 60 }, (_, i) => `filler ${i}`).join('\n\n');
+  fs.writeFileSync(file('edit.md'), `# Find\n\nstart\n\n${filler}\n\nneedleword here\n`);
+  const f = await openDoc('edit.md');
+  const before = read('edit.md');
+  await f.locator('.ProseMirror p', { hasText: 'start' }).click();
+  await key('ControlOrMeta+f');
+  const widget = page.locator('.simple-find-part.visible');
+  await until('検索欄が開く', () => widget.count(), 5000);
+  await page.keyboard.type('needleword', { delay: 40 });
+  await key('Enter');
+  await until('画面の外にある一致箇所までスクロールする', () =>
+    f.locator('.ProseMirror p', { hasText: 'needleword' }).evaluate((p) => {
+      const { top, bottom } = p.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }), 5000);
+  await key('Escape');
+  await until('検索欄が閉じる', async () => (await widget.count()) === 0, 5000);
+  await until('本文にフォーカスが戻る', () =>
+    f.evaluate(() => document.hasFocus() && !!document.activeElement?.closest('.ProseMirror')), 5000);
+  if (read('edit.md') !== before || await page.locator('.tab.dirty').count()) {
+    throw new Error('検索しただけで文書が変わった');
+  }
+});
+
 /** 見出しの下に、入力ルールで新しいコードブロックを作る（```mermaid / $$）。 */
 async function newBlockBelowHeading(f, trigger) {
   await caretAtEnd(f.locator('.ProseMirror h1').first());
