@@ -100,6 +100,39 @@ describe("buildDiffDecorations", () => {
     expect(items).toContain(`${DIFF_CLASS.insertedBlock}: const a = 2;`);
   });
 
+  it("1 つのコードブロック内の離れた 2 行を変えても、削除ブロックは 1 回だけ描く", () => {
+    const { items } = diff("```js\na = 1;\nkeep();\nb = 2;\n```\n", "```js\na = 9;\nkeep();\nb = 8;\n```\n");
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedBlock}:`))).toEqual([
+      `widget.${DIFF_CLASS.removedBlock}: a = 1;\nkeep();\nb = 2;`,
+    ]);
+  });
+
+  it("表から削除した行は、元の表ではなく行だけを削除した位置に差し込む", () => {
+    const { items } = diff("| a |\n| - |\n| 1 |\n| 2 |\n| 3 |\n| 4 |\n", "| a |\n| - |\n| 2 |\n| 4 |\n");
+    expect(items).toEqual([`widget.${DIFF_CLASS.removedBlock}: 1`, `widget.${DIFF_CLASS.removedBlock}: 3`]);
+  });
+
+  it("表の列の配置だけの変更では、元の表を表の手前に差し込む", () => {
+    const base = parse("| a |\n| :- |\n| 1 |\n");
+    const doc = parse("| a |\n| -: |\n| 1 |\n");
+    const widgets = buildDiffDecorations(base, doc).decorations.filter(
+      (d) => typeof (d as unknown as { type: { toDOM?: unknown } }).type.toDOM === "function",
+    );
+    expect(widgets.map((d) => d.from)).toEqual([0]);
+  });
+
+  it("タスクのチェックだけの切り替えを変更として示す", () => {
+    const { items } = diff("- [ ] a\n- [ ] b\n", "- [x] a\n- [ ] b\n");
+    expect(items).toContain(`widget.${DIFF_CLASS.removedBlock}: a`);
+    expect(items).toContain(`${DIFF_CLASS.insertedBlock}: a`);
+    expect(items).toHaveLength(2);
+  });
+
+  it("番号付きリストの開始番号だけの変更を示す", () => {
+    const { items } = diff("1. a\n2. b\n", "5. a\n6. b\n");
+    expect(items).toContain(`${DIFF_CLASS.insertedBlock}: a|b`);
+  });
+
   it("離れた変更は別のハンクとして番号を振る", () => {
     const { hunkCount, decorations } = diff("A\n\nB\n\nC\n", "A2\n\nB\n\nC2\n");
     expect(hunkCount).toBe(2);

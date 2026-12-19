@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fix: in the diff view, the old version of a block is no longer shown twice when separate parts of it changed, such as two lines of front matter or a code block, or two removed table rows ([#43](https://github.com/jfuji-dev/mitamama/issues/43))
+- Fix: checking a task or changing the start number of a numbered list is now shown in the diff view ([#45](https://github.com/jfuji-dev/mitamama/issues/45))
+- Fix: removed table rows are now shown as rows where they were, instead of inserting the whole old table into the middle of the table ([#46](https://github.com/jfuji-dev/mitamama/issues/46))
+- Fix: an added page break is now highlighted in the diff view ([#47](https://github.com/jfuji-dev/mitamama/issues/47))
+
 ## 0.4.0
 
 - New: press `Cmd/Ctrl+F` to find text in the document ([#40](https://github.com/jfuji-dev/mitamama/issues/40))

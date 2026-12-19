@@ -63,6 +63,19 @@ body {
   background-color: var(--wysiwyg-diff-removed-bar);
 }
 
+/* 削除された行。箱ではなく表の行のまま、セルを塗る。 */
+.milkdown .ProseMirror tr.wysiwyg-diff-removed-block {
+  background-color: transparent;
+}
+
+.milkdown .ProseMirror tr.wysiwyg-diff-removed-block > * {
+  background-color: var(--wysiwyg-diff-removed-line);
+}
+
+.milkdown .ProseMirror tr.wysiwyg-diff-removed-block::after {
+  content: none;
+}
+
 /* 表の行はセル単位で背景を塗る（<tr> の ::after は表のレイアウトを崩す）。 */
 .milkdown .ProseMirror tr.wysiwyg-diff-inserted-block {
   background-color: transparent;
@@ -111,7 +124,26 @@ body {
   list-style: none;
 }
 
-.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-label]::before {
+/* 削除側のタスク項目はチェックボックスが描かれないので、記号で状態を示す。 */
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-checked] {
+  padding-left: 1.5em;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-checked]::before {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: -1.5em;
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-checked="false"]::before {
+  content: "☐";
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-checked="true"]::before {
+  content: "☑";
+}
+
+.milkdown .ProseMirror .wysiwyg-diff-removed-block li[data-label]:not([data-checked])::before {
   content: attr(data-label);
   display: inline-block;
   min-width: 1.5em;

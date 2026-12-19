@@ -79,6 +79,8 @@ class DecorationBuilder {
   /** ブロックに付けるクラス（位置 → ノードとクラス名）。同じブロックに二重に付けない。 */
   private readonly blocks = new Map<number, { node: Node; className: string; hunk: number }>();
   private hunkCount = 0;
+  /** 削除ウィジェットに描いた元の版のブロックの位置。同じブロックを二重に描かない。 */
+  private readonly renderedOld = new Set<number>();
   /** 直前の変更が属したトップレベルブロックの番号。近接した変更を 1 ハンクにまとめるのに使う。 */
   private lastTopIndex: number | undefined;
 
@@ -148,7 +150,10 @@ class DecorationBuilder {
     const { fromA, toA, fromB, toB } = change;
     // 元の版は削除ウィジェットとして描き直すので、表は行だけ取り出さず丸ごと描く。
     // 現在の版は行（<tr>）にそのままクラスを付けられるので、中へ降りて行単位で示す。
-    const oldBlocks = fromA < toA ? collectBlocks(this.base, fromA, toA, { keepTables: true }) : [];
+    // ただし丸ごとの行の削除・置き換えは、現在の表の中に行として差し込む。
+    const oldRows = fromA < toA ? collectBlocks(this.base, fromA, toA, { keepTables: false }) : [];
+    const asRows = oldRows.length > 0 && oldRows.every((block) => isRow(block.node)) && isInTable(this.doc, fromB);
+    const oldBlocks = asRows ? oldRows : fromA < toA ? collectBlocks(this.base, fromA, toA, { keepTables: true }) : [];
     const newBlocks = fromB < toB ? collectBlocks(this.doc, fromB, toB, { keepTables: false }) : [];
     const visibleOld = oldBlocks.filter((block) => !isEmptyTextblock(block.node));
     const visibleNew = newBlocks.filter((block) => !isEmptyTextblock(block.node));
@@ -158,18 +163,31 @@ class DecorationBuilder {
     }
 
     // 削除されたブロックは、置き換わった新しいブロックの直前（無ければ削除された位置）に差し込む。
-    const anchor = newBlocks[0]?.pos ?? blockBoundary(this.doc, fromB);
+    let anchor = newBlocks[0]?.pos ?? blockBoundary(this.doc, fromB);
+    // 行でないもの（元の表など）は表の中に置けないので、表の手前に出す。
+    if (!asRows) {
+      anchor = outsideTable(this.doc, anchor);
+    }
     const hunk = this.hunkAt(anchor);
 
-    if (visibleOld.length > 0) {
-      const nodes = visibleOld.map((block) => block.node);
-      this.decorations.push(
-        Decoration.widget(anchor, () => this.renderRemovedBlocks(nodes, hunk), {
-          side: -1,
-          key: widgetKey("removed-block", Fragment.from(nodes)),
-          ignoreSelection: true,
-        }),
-      );
+    // コードブロックやフロントマターの中の離れた 2 箇所など、複数の変更が同じ元のブロックに
+    // 当たることがある。ブロックは丸ごと描くので、最初の 1 回だけにする。
+    const pendingOld = visibleOld.filter((block) => !this.renderedOld.has(block.pos));
+    if (pendingOld.length > 0) {
+      pendingOld.forEach((block) => this.renderedOld.add(block.pos));
+      const nodes = pendingOld.map((block) => block.node);
+      // ウィジェットの DOM は 1 つの要素でなければならないので、行は 1 行ずつ差し込む。
+      for (const group of asRows ? nodes.map((node) => [node]) : [nodes]) {
+        const render = () =>
+          asRows ? this.renderRemovedRow(group[0], hunk) : this.renderRemovedBlocks(group, hunk);
+        this.decorations.push(
+          Decoration.widget(anchor, render, {
+            side: -1,
+            key: widgetKey("removed-block", Fragment.from(group)),
+            ignoreSelection: true,
+          }),
+        );
+      }
     }
 
     for (const { node, pos } of visibleNew) {
@@ -186,6 +204,14 @@ class DecorationBuilder {
         }
       }
     }
+  }
+
+  /** 削除された行。表の中に置くので、<div> で包まず <tr> のまま返す。 */
+  private renderRemovedRow(node: Node, hunk: number): HTMLElement {
+    const row = serializerFor(this.base).serializeNode(node) as HTMLElement;
+    row.classList.add(DIFF_CLASS.removedBlock);
+    row.setAttribute(DIFF_HUNK_ATTR, String(hunk));
+    return row;
   }
 
   private renderRemovedBlocks(nodes: Node[], hunk: number): HTMLElement {
@@ -253,7 +279,9 @@ export function collectBlocks(doc: Node, from: number, to: number, options: { ke
     const contained = from <= pos && pos + node.nodeSize <= to;
     const indivisible =
       node.isTextblock || node.isAtom || (options.keepTables && node.type.spec.tableRole === "table");
-    if (contained || indivisible) {
+    // コンテナの開きタグだけの変更（チェックの切り替えや番号の開始値）は、そのノードの変更。
+    const attrsOnly = from === pos && to === pos + 1;
+    if (contained || indivisible || attrsOnly) {
       blocks.push({ node, pos });
       return false;
     }
@@ -269,6 +297,25 @@ function isRichTextblock(node: Node): boolean {
 
 function isEmptyTextblock(node: Node): boolean {
   return node.isTextblock && node.content.size === 0;
+}
+
+function isRow(node: Node): boolean {
+  return node.type.spec.tableRole === "row";
+}
+
+function isInTable(doc: Node, pos: number): boolean {
+  return doc.resolve(pos).parent.type.spec.tableRole === "table";
+}
+
+/** pos が表の中なら、その表の直前に寄せる。 */
+function outsideTable(doc: Node, pos: number): number {
+  const $pos = doc.resolve(pos);
+  for (let depth = 1; depth <= $pos.depth; depth++) {
+    if ($pos.node(depth).type.spec.tableRole === "table") {
+      return $pos.before(depth);
+    }
+  }
+  return pos;
 }
 
 /** pos が段落の中なら、その段落の直前（ブロックの境目）に寄せる。 */
