@@ -81,6 +81,17 @@ describe("buildDiffDecorations", () => {
     expect(items).toEqual([`widget.${DIFF_CLASS.removedBlock}: 二段落目`]);
   });
 
+  it("削除した表の行は tr にしない（表の操作メニューが tr を数えて位置を決めるため）", () => {
+    const { decorations } = diff("| a |\n| - |\n| 1 |\n| 2 |\n", "| a |\n| - |\n| 2 |\n");
+    const rows = decorations
+      .map((decoration) => (decoration as unknown as { type: { toDOM?: () => HTMLElement } }).type.toDOM?.())
+      .filter((element) => element !== undefined);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].matches(`div.${DIFF_CLASS.removedRow}`)).toBe(true);
+    expect(rows[0].querySelector("tr")).toBeNull();
+    expect(rows[0].textContent).toBe("1");
+  });
+
   it("表の行の並べ替えは、文字の書き換えではなく行の削除と追加で示す", () => {
     const table = (rows: string[]) => `| 名前 | 色 |\n| - | - |\n${rows.map((row) => `| ${row} | ${row}色 |\n`).join("")}`;
     const { items } = diff(table(["a", "b", "c", "d", "e"]), table(["b", "a", "d", "c", "e"]));
@@ -117,7 +128,8 @@ describe("buildDiffDecorations", () => {
 
   it("表から削除した行は、元の表ではなく行だけを削除した位置に差し込む", () => {
     const { items } = diff("| a |\n| - |\n| 1 |\n| 2 |\n| 3 |\n| 4 |\n", "| a |\n| - |\n| 2 |\n| 4 |\n");
-    expect(items).toEqual([`widget.${DIFF_CLASS.removedBlock}: 1`, `widget.${DIFF_CLASS.removedBlock}: 3`]);
+    const row = `widget.${DIFF_CLASS.removedBlock} ${DIFF_CLASS.removedRow}`;
+    expect(items).toEqual([`${row}: 1`, `${row}: 3`]);
   });
 
   it("表の列の配置だけの変更では、元の表を表の手前に差し込む", () => {

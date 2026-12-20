@@ -27,6 +27,8 @@ export const DIFF_CLASS = {
   removedText: "wysiwyg-diff-removed-text",
   /** 削除されたブロック（ウィジェット） */
   removedBlock: "wysiwyg-diff-removed-block",
+  /** 削除された表の行（removedBlock と合わせて付ける） */
+  removedRow: "wysiwyg-diff-removed-row",
 } as const;
 
 /** 変更箇所（ハンク）の通し番号を載せる属性。前後の変更への移動と概要ルーラーが使う。 */
@@ -276,11 +278,16 @@ class DecorationBuilder {
     }
   }
 
-  /** 削除された行。表の中に置くので、<div> で包まず <tr> のまま返す。 */
+  /**
+   * 削除された行。表の中に置くので、行のまま表示する。要素は <tr> にしない: Crepe の表の
+   * 操作メニューは表の中の <tr> を上から数えて位置を決めるので、数に入ると下の行ほどずれる。
+   */
   private renderRemovedRow(node: Node, hunk: number): HTMLElement {
-    const row = serializerFor(this.base).serializeNode(node) as HTMLElement;
-    row.classList.add(DIFF_CLASS.removedBlock);
+    const serialized = serializerFor(this.base).serializeNode(node) as HTMLElement;
+    const row = document.createElement("div");
+    row.className = `${DIFF_CLASS.removedBlock} ${DIFF_CLASS.removedRow}`;
     row.setAttribute(DIFF_HUNK_ATTR, String(hunk));
+    row.append(...serialized.childNodes);
     return row;
   }
 

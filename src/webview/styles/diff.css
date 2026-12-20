@@ -64,15 +64,16 @@ body {
 }
 
 /* 削除された行。箱ではなく表の行のまま、セルを塗る。 */
-.milkdown .ProseMirror tr.wysiwyg-diff-removed-block {
+.milkdown .ProseMirror div.wysiwyg-diff-removed-row {
+  display: table-row;
   background-color: transparent;
 }
 
-.milkdown .ProseMirror tr.wysiwyg-diff-removed-block > * {
+.milkdown .ProseMirror div.wysiwyg-diff-removed-row > * {
   background-color: var(--wysiwyg-diff-removed-line);
 }
 
-.milkdown .ProseMirror tr.wysiwyg-diff-removed-block::after {
+.milkdown .ProseMirror div.wysiwyg-diff-removed-row::after {
   content: none;
 }
 
