@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
 - Change: tables in the default preview style now have striped rows and clearer borders, like the GitHub style
 - Fix: in the diff view, the table row and column menus are no longer shown above the row under the pointer when rows were removed
