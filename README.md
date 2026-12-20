@@ -43,6 +43,14 @@ Right-click a `.md` file → **Reopen Editor With...** → **Configure default e
 
 Add `"*.markdown"` the same way to cover `.markdown` files too.
 
+Some VS Code versions (seen in 1.151.0) still open diffs of these files as plain text. To get the diff view, also add:
+
+```json
+"workbench.diffEditorAssociations": {
+  "*.md": "mitamama.editor"
+}
+```
+
 ## Tips
 
 - **Heading level**: type `#` to `######` and a space at the start of a line, or select text and use the H1–H6 buttons in the toolbar (click the active one to turn it back into a paragraph). `Cmd+Option+1`–`6` (`Ctrl+Alt+1`–`6` on Windows / Linux) also work, and `0` makes it a paragraph.

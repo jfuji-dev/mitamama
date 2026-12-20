@@ -81,6 +81,25 @@ describe("buildDiffDecorations", () => {
     expect(items).toEqual([`widget.${DIFF_CLASS.removedBlock}: 二段落目`]);
   });
 
+  it("削除した表の行は tr にしない（表の操作メニューが tr を数えて位置を決めるため）", () => {
+    const { decorations } = diff("| a |\n| - |\n| 1 |\n| 2 |\n", "| a |\n| - |\n| 2 |\n");
+    const rows = decorations
+      .map((decoration) => (decoration as unknown as { type: { toDOM?: () => HTMLElement } }).type.toDOM?.())
+      .filter((element) => element !== undefined);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].matches(`div.${DIFF_CLASS.removedRow}`)).toBe(true);
+    expect(rows[0].querySelector("tr")).toBeNull();
+    expect(rows[0].textContent).toBe("1");
+  });
+
+  it("表の行の並べ替えは、文字の書き換えではなく行の削除と追加で示す", () => {
+    const table = (rows: string[]) => `| 名前 | 色 |\n| - | - |\n${rows.map((row) => `| ${row} | ${row}色 |\n`).join("")}`;
+    const { items } = diff(table(["a", "b", "c", "d", "e"]), table(["b", "a", "d", "c", "e"]));
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedText}`))).toEqual([]);
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedBlock}`))).toHaveLength(2);
+    expect(items.filter((item) => item.startsWith(`${DIFF_CLASS.insertedBlock}`))).toHaveLength(2);
+  });
+
   it("見出しの自動採番 id の違いは差分にしない", () => {
     const base = parse("# 見出し\n");
     const doc = parse("# 見出し\n");
@@ -98,6 +117,40 @@ describe("buildDiffDecorations", () => {
     const { items } = diff("```js\nconst a = 1;\n```\n", "```js\nconst a = 2;\n```\n");
     expect(items).toContain(`widget.${DIFF_CLASS.removedBlock}: const a = 1;`);
     expect(items).toContain(`${DIFF_CLASS.insertedBlock}: const a = 2;`);
+  });
+
+  it("1 つのコードブロック内の離れた 2 行を変えても、削除ブロックは 1 回だけ描く", () => {
+    const { items } = diff("```js\na = 1;\nkeep();\nb = 2;\n```\n", "```js\na = 9;\nkeep();\nb = 8;\n```\n");
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedBlock}:`))).toEqual([
+      `widget.${DIFF_CLASS.removedBlock}: a = 1;\nkeep();\nb = 2;`,
+    ]);
+  });
+
+  it("表から削除した行は、元の表ではなく行だけを削除した位置に差し込む", () => {
+    const { items } = diff("| a |\n| - |\n| 1 |\n| 2 |\n| 3 |\n| 4 |\n", "| a |\n| - |\n| 2 |\n| 4 |\n");
+    const row = `widget.${DIFF_CLASS.removedBlock} ${DIFF_CLASS.removedRow}`;
+    expect(items).toEqual([`${row}: 1`, `${row}: 3`]);
+  });
+
+  it("表の列の配置だけの変更では、元の表を表の手前に差し込む", () => {
+    const base = parse("| a |\n| :- |\n| 1 |\n");
+    const doc = parse("| a |\n| -: |\n| 1 |\n");
+    const widgets = buildDiffDecorations(base, doc).decorations.filter(
+      (d) => typeof (d as unknown as { type: { toDOM?: unknown } }).type.toDOM === "function",
+    );
+    expect(widgets.map((d) => d.from)).toEqual([0]);
+  });
+
+  it("タスクのチェックだけの切り替えを変更として示す", () => {
+    const { items } = diff("- [ ] a\n- [ ] b\n", "- [x] a\n- [ ] b\n");
+    expect(items).toContain(`widget.${DIFF_CLASS.removedBlock}: a`);
+    expect(items).toContain(`${DIFF_CLASS.insertedBlock}: a`);
+    expect(items).toHaveLength(2);
+  });
+
+  it("番号付きリストの開始番号だけの変更を示す", () => {
+    const { items } = diff("1. a\n2. b\n", "5. a\n6. b\n");
+    expect(items).toContain(`${DIFF_CLASS.insertedBlock}: a|b`);
   });
 
   it("離れた変更は別のハンクとして番号を振る", () => {

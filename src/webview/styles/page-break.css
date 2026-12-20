@@ -29,6 +29,22 @@
   outline-offset: 0.75em;
 }
 
+/*
+ * 差分表示で追加された改ページ。目印は高さ 0 で背景もバーも出ないので、
+ * 文字 1 行分の箱にして、点線は箱の中央に引く。
+ */
+#app .milkdown .page-break-marker.wysiwyg-diff-inserted-block {
+  height: auto;
+  border-top: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--crepe-color-outline) 0 4px, transparent 4px 8px) center / 100% 1px no-repeat,
+    var(--wysiwyg-diff-inserted-line);
+}
+
+#app .milkdown .page-break-marker.wysiwyg-diff-inserted-block::before {
+  top: 0;
+}
+
 @media print {
   #app .milkdown [data-type="page-break"] {
     break-before: page;

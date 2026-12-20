@@ -173,6 +173,13 @@ describe("差分表示", () => {
     expect(highlighted).not.toBeNull();
   });
 
+  it("離れた 2 行を変えても、変更前のフロントマターは 1 回だけ表示する", async () => {
+    editor.setMarkdown("---\ntitle: new\nb: 1\ndate: 2026\n---\n\n本文\n");
+    editor.setDiffBase("---\ntitle: old\nb: 1\ndate: 2020\n---\n\n本文\n");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(root.querySelectorAll(".wysiwyg-diff-removed-block")).toHaveLength(1);
+  });
+
   it("フロントマターが同じなら差分にならない", async () => {
     editor.setMarkdown("---\ntitle: same\n---\n\n本文\n");
     editor.setDiffBase("---\ntitle: same\n---\n\n本文\n");

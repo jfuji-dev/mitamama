@@ -27,6 +27,9 @@
   --crepe-color-hover: var(--vscode-list-hoverBackground);
   --crepe-color-selected: var(--vscode-editor-selectionBackground);
   --crepe-color-inline-area: var(--vscode-editor-inactiveSelectionBackground);
+  /* 表の罫線と縞模様の色。VSCode のウィジェット用の色は本文の背景と近く見分けにくいので、文字色から作る */
+  --mitamama-table-border: color-mix(in srgb, var(--crepe-color-on-background) 22%, transparent);
+  --mitamama-table-stripe: color-mix(in srgb, var(--crepe-color-on-background) 6%, transparent);
 
   /*
    * mermaid の図・数式（KaTeX）のプレビューが「コードブロックの箱」の外に
@@ -290,6 +293,21 @@ body {
 /* 日本語はどの文字でも折り返せるため、隣に長い列があると「名前」のような短い見出しまで割れる */
 #app .milkdown .ProseMirror th {
   word-break: keep-all;
+}
+
+/*
+ * 表の罫線と偶数行の縞模様。どのプレビュースタイルでも同じ指定で、色だけを変数で切り替える。
+ * 縞模様は差分表示の色（styles/diff.css）を塗りつぶさないよう、差分の付いた表・行・セルには付けない。
+ */
+.milkdown .milkdown-table-block th,
+.milkdown .milkdown-table-block td {
+  border-color: var(--mitamama-table-border);
+}
+.milkdown
+  .milkdown-table-block:where(:not(.wysiwyg-diff-inserted-block))
+  tr:nth-child(2n):where(:not(.wysiwyg-diff-inserted-block, .wysiwyg-diff-removed-block))
+  td:where(:not(.wysiwyg-diff-inserted-block)) {
+  background-color: var(--mitamama-table-stripe);
 }
 
 /*

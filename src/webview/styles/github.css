@@ -51,6 +51,9 @@ body[data-preview-style="github"][data-color-mode="dark"] {
 }
 
 body[data-preview-style="github"] .milkdown {
+  /* 表の罫線と縞模様（指定は theme.css）は GitHub の色にする */
+  --mitamama-table-border: var(--crepe-color-outline);
+  --mitamama-table-stripe: var(--crepe-color-surface);
   --crepe-color-background: #ffffff;
   --crepe-color-on-background: #1f2328;
   --crepe-color-surface: #f6f8fa;
@@ -171,15 +174,6 @@ body[data-preview-style="github"] .milkdown .ProseMirror blockquote {
 }
 body[data-preview-style="github"] .milkdown .ProseMirror blockquote::before {
   background: var(--crepe-color-outline);
-}
-
-/* テーブル: 罫線色 + 偶数行の縞模様 */
-body[data-preview-style="github"] .milkdown-table-block th,
-body[data-preview-style="github"] .milkdown-table-block td {
-  border-color: var(--crepe-color-outline);
-}
-body[data-preview-style="github"] .milkdown-table-block tr:nth-child(2n) td {
-  background-color: var(--crepe-color-surface);
 }
 
 /*
