@@ -66,12 +66,82 @@ interface Change {
  * @param doc 現在エディタに表示している版（差分の右側）
  */
 export function buildDiffDecorations(base: Node, doc: Node): DiffDecorations {
-  const changes = computeDocDiff(base, doc, { ignoreAttrs: IGNORE_ATTRS });
+  const changes = showMovedRows(base, doc, computeDocDiff(base, doc, { ignoreAttrs: IGNORE_ATTRS }));
   const builder = new DecorationBuilder(base, doc);
   for (const change of changes) {
     builder.add(change);
   }
   return builder.result();
+}
+
+/**
+ * 行を並べ替えた表の差分を、行ごとの削除と追加に置き換える。
+ * computeDocDiff は一致しなかった行どうしを位置の順に組にして中を比べるので、そのままだと
+ * 並べ替えが「別の行への書き換え」として文字単位で示されてしまう。
+ */
+function showMovedRows(base: Node, doc: Node, changes: readonly Change[]): Change[] {
+  let result = [...changes];
+  const done = new Set<number>();
+  for (const change of changes) {
+    const oldTable = enclosingTable(base, change.fromA);
+    const newTable = enclosingTable(doc, change.fromB);
+    if (!oldTable || !newTable || done.has(newTable.pos)) {
+      continue;
+    }
+    done.add(newTable.pos);
+    const rowChanges = movedRowChanges(oldTable, newTable);
+    if (!rowChanges) {
+      continue;
+    }
+    const end = newTable.pos + newTable.node.nodeSize;
+    const inTable = (c: Change) => newTable.pos < c.fromB && c.fromB < end;
+    const index = result.findIndex(inTable);
+    result = result.filter((c) => !inTable(c));
+    result.splice(index, 0, ...rowChanges);
+  }
+  return result;
+}
+
+/** 行が移動していれば、行単位の変更の一覧を返す。移動が無ければ undefined。 */
+function movedRowChanges(oldTable: Block, newTable: Block): Change[] | undefined {
+  const oldRows = childBlocks(oldTable);
+  const newRows = childBlocks(newTable);
+  // common[i][j]: oldRows[i..] と newRows[j..] で、順序を保ったまま一致させられる行の数（LCS）。
+  const common = Array.from({ length: oldRows.length + 1 }, () => new Array<number>(newRows.length + 1).fill(0));
+  for (let i = oldRows.length - 1; i >= 0; i--) {
+    for (let j = newRows.length - 1; j >= 0; j--) {
+      common[i][j] = oldRows[i].node.eq(newRows[j].node)
+        ? common[i + 1][j + 1] + 1
+        : Math.max(common[i + 1][j], common[i][j + 1]);
+    }
+  }
+
+  const changes: Change[] = [];
+  const removed: Node[] = [];
+  const added: Node[] = [];
+  const endOf = (table: Block) => table.pos + table.node.nodeSize - 1;
+  let i = 0;
+  let j = 0;
+  while (i < oldRows.length || j < newRows.length) {
+    const oldRow = oldRows[i];
+    const newRow = newRows[j];
+    if (oldRow && newRow && oldRow.node.eq(newRow.node)) {
+      i++;
+      j++;
+    } else if (oldRow && (!newRow || common[i + 1][j] >= common[i][j + 1])) {
+      const at = newRow?.pos ?? endOf(newTable);
+      changes.push({ fromA: oldRow.pos, toA: oldRow.pos + oldRow.node.nodeSize, fromB: at, toB: at });
+      removed.push(oldRow.node);
+      i++;
+    } else {
+      const at = oldRow?.pos ?? endOf(oldTable);
+      changes.push({ fromA: at, toA: at, fromB: newRow.pos, toB: newRow.pos + newRow.node.nodeSize });
+      added.push(newRow.node);
+      j++;
+    }
+  }
+  const moved = removed.some((row) => added.some((other) => row.eq(other)));
+  return moved ? changes : undefined;
 }
 
 class DecorationBuilder {
@@ -305,6 +375,23 @@ function isRow(node: Node): boolean {
 
 function isInTable(doc: Node, pos: number): boolean {
   return doc.resolve(pos).parent.type.spec.tableRole === "table";
+}
+
+/** pos を中に含むいちばん内側の表。 */
+function enclosingTable(doc: Node, pos: number): Block | undefined {
+  const $pos = doc.resolve(pos);
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if ($pos.node(depth).type.spec.tableRole === "table") {
+      return { node: $pos.node(depth), pos: $pos.before(depth) };
+    }
+  }
+  return undefined;
+}
+
+function childBlocks({ node, pos }: Block): Block[] {
+  const blocks: Block[] = [];
+  node.forEach((child, offset) => blocks.push({ node: child, pos: pos + 1 + offset }));
+  return blocks;
 }
 
 /** pos が表の中なら、その表の直前に寄せる。 */

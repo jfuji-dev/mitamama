@@ -81,6 +81,14 @@ describe("buildDiffDecorations", () => {
     expect(items).toEqual([`widget.${DIFF_CLASS.removedBlock}: 二段落目`]);
   });
 
+  it("表の行の並べ替えは、文字の書き換えではなく行の削除と追加で示す", () => {
+    const table = (rows: string[]) => `| 名前 | 色 |\n| - | - |\n${rows.map((row) => `| ${row} | ${row}色 |\n`).join("")}`;
+    const { items } = diff(table(["a", "b", "c", "d", "e"]), table(["b", "a", "d", "c", "e"]));
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedText}`))).toEqual([]);
+    expect(items.filter((item) => item.startsWith(`widget.${DIFF_CLASS.removedBlock}`))).toHaveLength(2);
+    expect(items.filter((item) => item.startsWith(`${DIFF_CLASS.insertedBlock}`))).toHaveLength(2);
+  });
+
   it("見出しの自動採番 id の違いは差分にしない", () => {
     const base = parse("# 見出し\n");
     const doc = parse("# 見出し\n");
